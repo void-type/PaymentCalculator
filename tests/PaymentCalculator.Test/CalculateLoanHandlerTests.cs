@@ -230,6 +230,26 @@ public class CalculateLoanHandlerTests
     }
 
     [Fact]
+    public async Task LengthUnitMonthsIgnoresPeriodsPerYear()
+    {
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 350000,
+            DownPayment = 10000,
+            EscrowPerPeriod = 0,
+            LengthUnit = LengthUnit.Months,
+            Length = 360,
+            PeriodsPerYear = 4,
+            AnnualInterestRate = .045m,
+            PaymentModifications = []
+        };
+
+        var response = await _calculator.Handle(request).MapAsync(r => r.Value);
+
+        CheckLoan(1722.73m, 280182.82m, 630182.82m, 360, response);
+    }
+
+    [Fact]
     public async Task TooLargeLoanReturnsFailure()
     {
         var request = new CalculateLoan.Request
@@ -239,6 +259,27 @@ public class CalculateLoanHandlerTests
             EscrowPerPeriod = 0,
             LengthUnit = LengthUnit.Years,
             Length = 20000000,
+            PeriodsPerYear = 12,
+            AnnualInterestRate = 0.5m,
+            PaymentModifications = []
+        };
+
+        var result = await _calculator.Handle(request);
+
+        Assert.True(result.IsFailed);
+        Assert.IsType<LoanOverflowFailure>(result.Failures.Single());
+    }
+
+    [Fact]
+    public async Task IntMaxLengthReturnsOverflowFailure()
+    {
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 1100m,
+            DownPayment = 10m,
+            EscrowPerPeriod = 0,
+            LengthUnit = LengthUnit.Years,
+            Length = int.MaxValue,
             PeriodsPerYear = 12,
             AnnualInterestRate = 0.5m,
             PaymentModifications = []

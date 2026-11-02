@@ -15,13 +15,8 @@ public static class CalculateLoan
             {
                 var totalPrincipal = request.AssetCost - request.DownPayment;
 
-                var numberOfPeriods = request.LengthUnit == LengthUnit.Years
-                    ? request.Length * request.PeriodsPerYear
-                    : request.Length;
+                var (numberOfPeriods, periodsPerYear) = request.LengthUnit.ToPeriods(request.Length, request.PeriodsPerYear);
 
-                // When using months, assume monthly periods (12 per year)
-                var periodsPerYear = request.LengthUnit == LengthUnit.Months ? 12 : request.PeriodsPerYear;
-                
                 var ratePerPeriod = request.AnnualInterestRate == 0 ? 0 : request.AnnualInterestRate / periodsPerYear;
 
                 var amortizationRequest = new AmortizationRequest(totalPrincipal, numberOfPeriods, ratePerPeriod, request.PaymentModifications);
@@ -57,7 +52,7 @@ public static class CalculateLoan
         public required decimal AssetCost { get; init; }
         public required decimal DownPayment { get; init; }
         public required decimal EscrowPerPeriod { get; init; }
-        public required LengthUnit LengthUnit { get; init; } = LengthUnit.Years;
+        public required LengthUnit LengthUnit { get; init; }
         public required int Length { get; init; }
         public required int PeriodsPerYear { get; init; }
         public required decimal AnnualInterestRate { get; init; }
@@ -88,17 +83,12 @@ public static class CalculateLoan
             CreateRule(r => new Failure("Escrow per Period must be positive.", nameof(r.EscrowPerPeriod)))
                 .InvalidWhen(r => r.EscrowPerPeriod < 0);
 
-            CreateRule(r => new Failure("Number of Years must be greater than zero.", nameof(r.Length)))
+            CreateRule(r => new Failure("Length must be greater than zero.", nameof(r.Length)))
                 .InvalidWhen(r => r.Length < 1);
 
+            // Periods per year is ignored (and hidden in the UI) when the length is in months.
             CreateRule(r => new Failure("Periods per Year must be greater than zero.", nameof(r.PeriodsPerYear)))
-                .InvalidWhen(r => r.PeriodsPerYear < 1);
+                .InvalidWhen(r => r.LengthUnit == LengthUnit.Years && r.PeriodsPerYear < 1);
         }
     }
-}
-
-public enum LengthUnit
-{
-    Months,
-    Years
 }

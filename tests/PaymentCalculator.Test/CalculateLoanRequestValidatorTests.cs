@@ -48,6 +48,24 @@ public class CalculateLoanRequestValidatorTests
     }
 
     [Fact]
+    public void PeriodsPerYearIgnoredWhenLengthInMonths()
+    {
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 350000,
+            DownPayment = 10000,
+            EscrowPerPeriod = 0,
+            LengthUnit = LengthUnit.Months,
+            Length = 360,
+            PeriodsPerYear = 0,
+            AnnualInterestRate = .045m,
+            PaymentModifications = []
+        };
+
+        Assert.True(_validator.Validate(request).IsSuccess);
+    }
+
+    [Fact]
     public void InvalidWhenYearsNotGreaterThanZero()
     {
         var request1 = new CalculateLoan.Request

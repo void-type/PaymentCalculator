@@ -65,7 +65,7 @@
           <label for="Length">@(_inputModel.LengthUnit == LengthUnit.Years ? "Years" : "Months")</label>
           <InputNumber id="Length" @bind-Value="_inputModel.Length" @bind-Value:after="CalcAsync"
                        DisplayName="Length"
-                       class="@GetInputCssForField("Length")" />
+                       class="@GetInputCssForField("NumberOfPeriods")" />
         </div>
 
         @if (_inputModel.LengthUnit == LengthUnit.Years)

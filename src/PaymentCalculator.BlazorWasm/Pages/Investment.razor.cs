@@ -38,7 +38,17 @@ public partial class Investment : ComponentBase
     {
         ShowFailureMessages([]);
 
-        var request = ConvertToRequest(_inputModel);
+        InvestmentRequest request;
+
+        try
+        {
+            request = ConvertToRequest(_inputModel);
+        }
+        catch (OverflowException)
+        {
+            ShowFailureMessages([new InvestmentOverflowFailure()]);
+            return;
+        }
 
         await _calculateInvestmentHandler
             .Handle(request)
@@ -48,12 +58,7 @@ public partial class Investment : ComponentBase
 
     private static InvestmentRequest ConvertToRequest(InvestmentInputViewModel inputModel)
     {
-        var numberOfPeriods = inputModel.LengthUnit == LengthUnit.Years
-            ? inputModel.Length * inputModel.PeriodsPerYear
-            : inputModel.Length;
-
-        // When using months, assume monthly periods (12 per year)
-        var periodsPerYear = inputModel.LengthUnit == LengthUnit.Months ? 12 : inputModel.PeriodsPerYear;
+        var (numberOfPeriods, periodsPerYear) = inputModel.LengthUnit.ToPeriods(inputModel.Length, inputModel.PeriodsPerYear);
 
         var ratePerPeriod = inputModel.AnnualReturnRate / 100 / periodsPerYear;
 
@@ -164,11 +169,5 @@ public partial class Investment : ComponentBase
         public string Contribution { get; }
         public string InterestEarned { get; }
         public string PeriodEndBalance { get; }
-    }
-
-    private enum LengthUnit
-    {
-        Months,
-        Years
     }
 }
