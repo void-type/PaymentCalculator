@@ -7,6 +7,47 @@ namespace PaymentCalculator.Model;
 
 public static class CalculateInvestment
 {
+    /// <summary>
+    /// Builds an investment request from user-facing inputs. The InvestmentRequest constructor throws for lengths under one period, so those are reported as failures here.
+    /// </summary>
+    /// <param name="annualReturnRate">The annual return as a fraction (0.06 for 6%).</param>
+    public static IResult<InvestmentRequest> CreateRequest(
+        decimal initialInvestment,
+        decimal periodicContribution,
+        decimal annualReturnRate,
+        LengthUnit lengthUnit,
+        int length,
+        int periodsPerYear)
+    {
+        if (lengthUnit == LengthUnit.Years && periodsPerYear < 1)
+        {
+            return Result.Fail<InvestmentRequest>(new Failure("Periods per Year must be greater than zero.", "PeriodsPerYear"));
+        }
+
+        int numberOfPeriods;
+        int ratePeriodsPerYear;
+
+        try
+        {
+            (numberOfPeriods, ratePeriodsPerYear) = lengthUnit.ToPeriods(length, periodsPerYear);
+        }
+        catch (OverflowException)
+        {
+            return Result.Fail<InvestmentRequest>(new InvestmentOverflowFailure());
+        }
+
+        if (numberOfPeriods < 1)
+        {
+            return Result.Fail<InvestmentRequest>(new Failure("Length must be greater than zero.", "Length"));
+        }
+
+        return Result.Ok(new InvestmentRequest(
+            initialInvestment,
+            periodicContribution,
+            numberOfPeriods,
+            annualReturnRate / ratePeriodsPerYear));
+    }
+
     public class Handler : EventHandlerSyncAbstract<InvestmentRequest, InvestmentResponse>
     {
         protected override IResult<InvestmentResponse> HandleSync(InvestmentRequest request)

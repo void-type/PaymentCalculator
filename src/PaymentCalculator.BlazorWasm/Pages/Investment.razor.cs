@@ -38,35 +38,24 @@ public partial class Investment : ComponentBase
     {
         ShowFailureMessages([]);
 
-        InvestmentRequest request;
+        var requestResult = CalculateInvestment.CreateRequest(
+            _inputModel.InitialInvestment,
+            _inputModel.PeriodicContribution,
+            _inputModel.AnnualReturnRate / 100,
+            _inputModel.LengthUnit,
+            _inputModel.Length,
+            _inputModel.PeriodsPerYear);
 
-        try
+        if (requestResult.IsFailed)
         {
-            request = ConvertToRequest(_inputModel);
-        }
-        catch (OverflowException)
-        {
-            ShowFailureMessages([new InvestmentOverflowFailure()]);
+            ShowFailureMessages(requestResult.Failures);
             return;
         }
 
         await _calculateInvestmentHandler
-            .Handle(request)
+            .Handle(requestResult.Value)
             .TeeOnFailureAsync(failures => ShowFailureMessages(failures))
             .TeeOnSuccessAsync(async response => await ShowOutput(response));
-    }
-
-    private static InvestmentRequest ConvertToRequest(InvestmentInputViewModel inputModel)
-    {
-        var (numberOfPeriods, periodsPerYear) = inputModel.LengthUnit.ToPeriods(inputModel.Length, inputModel.PeriodsPerYear);
-
-        var ratePerPeriod = inputModel.AnnualReturnRate / 100 / periodsPerYear;
-
-        return new InvestmentRequest(
-            inputModel.InitialInvestment,
-            inputModel.PeriodicContribution,
-            numberOfPeriods,
-            ratePerPeriod);
     }
 
     private async Task ShowOutput(InvestmentResponse response)

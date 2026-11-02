@@ -65,7 +65,7 @@
           <label for="Length">@(_inputModel.LengthUnit == LengthUnit.Years ? "Years" : "Months")</label>
           <InputNumber id="Length" @bind-Value="_inputModel.Length" @bind-Value:after="CalcAsync"
                        DisplayName="Length"
-                       class="@GetInputCssForField("NumberOfPeriods")" />
+                       class="@GetInputCssForField("Length")" />
         </div>
 
         @if (_inputModel.LengthUnit == LengthUnit.Years)
@@ -74,7 +74,7 @@
             <label for="PeriodFrequency">Period Frequency</label>
             <InputSelect id="PeriodFrequency" @bind-Value="_inputModel.PeriodsPerYear" @bind-Value:after="CalcAsync"
                          DisplayName="Period Frequency"
-                         class="@GetInputCssForField("PeriodFrequency")">
+                         class="@GetInputCssForField("PeriodsPerYear")">
               @foreach (var freq in _contributionFrequencies)
               {
                 <option value="@freq.Value">@freq.Key</option>
