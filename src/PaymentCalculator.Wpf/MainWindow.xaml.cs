@@ -1,5 +1,8 @@
 ﻿using PaymentCalculator.Model;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using VoidCore.Finance;
 using VoidCore.Model.Events;
 using VoidCore.Model.Functional;
 
@@ -16,7 +19,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        SelectAllTextBoxBehavior.AddBehavior(AssetCostTextBox, DownPaymentTextBox, AnnualInterestRateTextBox, YearsTextBox, EscrowPerPeriodTextBox);
+        SelectAllTextBoxBehavior.AddBehavior(AssetCostTextBox, DownPaymentTextBox, AnnualInterestRateTextBox, LengthTextBox, EscrowPerPeriodTextBox);
 
         _calculateLoanHandler = new CalculateLoan.Handler()
             .AddRequestValidator(new CalculateLoan.RequestValidator());
@@ -32,9 +35,35 @@ public partial class MainWindow : Window
     }
 #pragma warning restore S2325 // Methods and properties that don't access instance data should be static
 
-    private void CalcButton_Click(object sender, RoutedEventArgs e)
+    private async void CalcButton_Click(object sender, RoutedEventArgs e)
     {
-        Calc();
+        await CalcAsync();
+    }
+
+    private async void AmortizationTable_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (e.EditAction != DataGridEditAction.Commit || e.Row.Item is not LoanScheduleRow row)
+        {
+            return;
+        }
+
+        // The grid pushes the edited value to the row after this event, so wait for it before reading.
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+        AmortizationTable.CommitEdit(DataGridEditingUnit.Row, true);
+
+        var viewModel = (LoanViewModel)DataContext;
+
+        if (row.ModificationAmount > 0)
+        {
+            viewModel.PaymentModifications[row.PeriodNumber] = row.ModificationAmount;
+        }
+        else
+        {
+            viewModel.PaymentModifications.Remove(row.PeriodNumber);
+        }
+
+        await CalcAsync();
     }
 
     private void ClearButton_Click(object sender, RoutedEventArgs e)
@@ -42,22 +71,22 @@ public partial class MainWindow : Window
         Clear();
     }
 
-    private CalculateLoan.Request GetRequestFromViewModel()
+    private static CalculateLoan.Request GetRequestFromViewModel(LoanViewModel viewModel, bool ignoreModifications = false)
     {
-        var viewModel = (LoanViewModel)DataContext;
-
         return new CalculateLoan.Request
         {
             AssetCost = viewModel.AssetCost,
             DownPayment = viewModel.DownPayment,
             EscrowPerPeriod = viewModel.EscrowPerPeriod,
-            // TODO: Implement LengthUnit selection in UI
-            LengthUnit = LengthUnit.Years,
-            Length = viewModel.Years,
+            LengthUnit = viewModel.SelectedLengthUnit,
+            Length = viewModel.Length,
             PeriodsPerYear = (int)viewModel.SelectedPeriodType,
             AnnualInterestRate = viewModel.AnnualInterestRate / 100,
-            // TODO: Implement payment modifications UI
-            PaymentModifications = []
+            PaymentModifications = ignoreModifications
+                ? []
+                : viewModel.PaymentModifications
+                    .Select(m => new AmortizationPaymentModification(m.Key, m.Value))
+                    .ToList()
         };
     }
 
@@ -66,26 +95,51 @@ public partial class MainWindow : Window
         MessageBox.Show(string.Join("\n", failures.Select(f => f.Message)));
     }
 
-    private void ShowCalculationResponse(CalculateLoan.Response response)
+    private async Task ShowCalculationResponseAsync(CalculateLoan.Response response)
     {
         var viewModel = (LoanViewModel)DataContext;
+
+        var interestSaved = 0m;
+        var periodsSaved = 0;
+
+        if (response.Request.PaymentModifications.Count != 0)
+        {
+            var standardResult = await _calculateLoanHandler.Handle(GetRequestFromViewModel(viewModel, ignoreModifications: true));
+
+            if (standardResult.IsSuccess)
+            {
+                interestSaved = standardResult.Value.TotalInterestPaid - response.TotalInterestPaid;
+                periodsSaved = response.Schedule.Count(p => p.PrincipalPayment <= 0);
+            }
+        }
 
         viewModel.TotalPrincipal = response.TotalPrincipal;
         viewModel.PaymentPerPeriod = response.PaymentPerPeriod;
         viewModel.TotalInterestPaid = response.TotalInterestPaid;
         viewModel.TotalEscrowPaid = response.TotalEscrowPaid;
         viewModel.TotalPaid = response.TotalPaid;
-        viewModel.Schedule = response.Schedule;
+        viewModel.InterestSaved = interestSaved > 0 ? $"{interestSaved:c}" : string.Empty;
+        viewModel.PeriodsSaved = periodsSaved > 0 ? $"{periodsSaved}" : string.Empty;
+        viewModel.Schedule = response.Schedule
+            .Select(p => new LoanScheduleRow
+            {
+                PeriodNumber = p.PeriodNumber,
+                InterestPayment = p.InterestPayment,
+                PrincipalPayment = p.PrincipalPayment,
+                BalanceLeft = p.BalanceLeft,
+                ModificationAmount = viewModel.PaymentModifications.GetValueOrDefault(p.PeriodNumber)
+            })
+            .ToList();
     }
 
-    private void Calc()
+    private async Task CalcAsync()
     {
-        var request = GetRequestFromViewModel();
+        var request = GetRequestFromViewModel((LoanViewModel)DataContext);
 
-        _calculateLoanHandler
+        await _calculateLoanHandler
             .Handle(request)
             .TeeOnFailureAsync(failures => ShowFailureMessages(failures))
-            .TeeOnSuccessAsync(response => ShowCalculationResponse(response));
+            .TeeOnSuccessAsync(response => ShowCalculationResponseAsync(response));
     }
 
     private void Clear()

@@ -58,7 +58,7 @@ public static class CalculateInvestment
 
                 return Ok(response);
             }
-            catch (OverflowException)
+            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
             {
                 return Fail(new InvestmentOverflowFailure());
             }

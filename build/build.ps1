@@ -38,12 +38,8 @@ try {
 
   # Build solution
   if (-not $SkipFormat) {
-    # TODO: temporarily disabled due to bug: https://github.com/dotnet/format/issues/1337
-    dotnet format --verify-no-changes --exclude './src/PaymentCalculator.Wpf/'
-    if ($LASTEXITCODE -ne 0) {
-      Write-Error 'Please run formatter: dotnet format.'
-    }
-    Stop-OnError
+    dotnet format --verify-no-changes
+    Stop-OnError 'Please run formatter: dotnet format.'
   }
 
   dotnet restore
@@ -70,7 +66,7 @@ try {
       dotnet reportgenerator `
         '-reports:./artifacts/testResults/*/coverage.cobertura.xml' `
         '-targetdir:./artifacts/testCoverage' `
-        '-reporttypes:HtmlInline_AzurePipelines' `
+        '-reporttypes:Html;MarkdownSummaryGithub' `
         '-filefilters:-*.g.cs'
       Stop-OnError
     }

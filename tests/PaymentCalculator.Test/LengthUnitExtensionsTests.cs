@@ -28,6 +28,14 @@ public class LengthUnitExtensionsTests
     }
 
     [Fact]
+    public void LengthAtMaxPeriodsIsAllowedAndOneOverThrows()
+    {
+        Assert.Equal((LengthUnitExtensions.MaxPeriods, 12), LengthUnit.Months.ToPeriods(LengthUnitExtensions.MaxPeriods, 12));
+        Assert.Throws<OverflowException>(() => LengthUnit.Months.ToPeriods(LengthUnitExtensions.MaxPeriods + 1, 12));
+        Assert.Throws<OverflowException>(() => LengthUnit.Years.ToPeriods(LengthUnitExtensions.MaxPeriods, 2));
+    }
+
+    [Fact]
     public void YearsThrowsInsteadOfWrappingOnOverflow()
     {
         Assert.Throws<OverflowException>(() => LengthUnit.Years.ToPeriods(int.MaxValue, 12));

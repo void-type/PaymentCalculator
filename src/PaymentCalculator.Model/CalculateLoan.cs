@@ -36,7 +36,7 @@ public static class CalculateLoan
 
                 return Ok(response);
             }
-            catch (OverflowException)
+            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
             {
                 return Fail(new LoanOverflowFailure());
             }

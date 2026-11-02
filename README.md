@@ -2,8 +2,7 @@
 
 [![License](https://img.shields.io/github/license/void-type/PaymentCalculator.svg)](https://github.com/void-type/PaymentCalculator/blob/main/LICENSE.txt)
 [![ReleaseVersion](https://img.shields.io/github/release/void-type/PaymentCalculator.svg)](https://github.com/void-type/PaymentCalculator/releases)
-[![Build Status](https://img.shields.io/azure-devops/build/void-type/VoidCore/19/main)](https://dev.azure.com/void-type/VoidCore/_build/latest?definitionId=19&branchName=main)
-[![Test Coverage](https://img.shields.io/azure-devops/coverage/void-type/VoidCore/19/main)](https://dev.azure.com/void-type/VoidCore/_build/latest?definitionId=19&branchName=main)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/void-type/PaymentCalculator/ci.yml?branch=main)](https://github.com/void-type/PaymentCalculator/actions/workflows/ci.yml)
 
 Payment Calculator is a loan amortization calculator made with .NET.
 

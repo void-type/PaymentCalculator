@@ -1,4 +1,4 @@
-﻿using VoidCore.Finance;
+﻿using PaymentCalculator.Model;
 
 namespace PaymentCalculator.Wpf;
 
@@ -9,8 +9,11 @@ public class LoanViewModel : ViewModelBase
     private decimal _downPayment;
     private decimal _escrowPerPeriod;
     private PeriodType _selectedPeriodType = PeriodType.Monthly;
-    private int _years = 30;
-    private IEnumerable<AmortizationPeriod> _schedule = Array.Empty<AmortizationPeriod>();
+    private int _length = 30;
+    private LengthUnit _selectedLengthUnit = LengthUnit.Years;
+    private IReadOnlyList<LoanScheduleRow> _schedule = [];
+    private string _interestSaved = string.Empty;
+    private string _periodsSaved = string.Empty;
     private decimal _paymentPerPeriod;
     private decimal _totalPaid;
     private decimal _totalInterestPaid;
@@ -49,7 +52,34 @@ public class LoanViewModel : ViewModelBase
 
     public static IEnumerable<PeriodType> PeriodTypes => Enum.GetValues(typeof(PeriodType)).Cast<PeriodType>();
 
-    public IEnumerable<AmortizationPeriod> Schedule
+    public static IEnumerable<LengthUnit> LengthUnits => [LengthUnit.Years, LengthUnit.Months];
+
+    public LengthUnit SelectedLengthUnit
+    {
+        get => _selectedLengthUnit;
+        set
+        {
+            if (SetProperty(ref _selectedLengthUnit, value))
+            {
+                OnPropertyChanged(nameof(IsLengthInYears));
+                OnPropertyChanged(nameof(LengthLabel));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Period frequency only applies to lengths in years. Lengths in months are always monthly.
+    /// </summary>
+    public bool IsLengthInYears => SelectedLengthUnit == LengthUnit.Years;
+
+    public string LengthLabel => IsLengthInYears ? "Years" : "Months";
+
+    /// <summary>
+    /// Extra amounts to add to the payment, by period number. These persist even when a period falls off the end of the schedule.
+    /// </summary>
+    public Dictionary<int, decimal> PaymentModifications { get; } = [];
+
+    public IReadOnlyList<LoanScheduleRow> Schedule
     {
         get => _schedule;
         set => SetProperty(ref _schedule, value);
@@ -85,9 +115,21 @@ public class LoanViewModel : ViewModelBase
         set => SetProperty(ref _totalPaid, value);
     }
 
-    public int Years
+    public string InterestSaved
     {
-        get => _years;
-        set => SetProperty(ref _years, value);
+        get => _interestSaved;
+        set => SetProperty(ref _interestSaved, value);
+    }
+
+    public string PeriodsSaved
+    {
+        get => _periodsSaved;
+        set => SetProperty(ref _periodsSaved, value);
+    }
+
+    public int Length
+    {
+        get => _length;
+        set => SetProperty(ref _length, value);
     }
 }
