@@ -36,7 +36,7 @@ public static class CalculateLoan
 
                 return Ok(response);
             }
-            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
+            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException or ArgumentOutOfRangeException)
             {
                 return Fail(new LoanOverflowFailure());
             }
@@ -79,6 +79,9 @@ public static class CalculateLoan
 
             CreateRule(r => new Failure("Down Payment must be less than or equal to the Asset Cost.", nameof(r.DownPayment)))
                 .InvalidWhen(r => r.DownPayment > r.AssetCost);
+
+            CreateRule(r => new Failure("Annual Interest Rate must be greater than -100%.", nameof(r.AnnualInterestRate)))
+                .InvalidWhen(r => r.AnnualInterestRate <= -1);
 
             CreateRule(r => new Failure("Escrow per Period must be positive.", nameof(r.EscrowPerPeriod)))
                 .InvalidWhen(r => r.EscrowPerPeriod < 0);
