@@ -333,6 +333,27 @@ public class CalculateLoanHandlerTests
         Assert.Equal(LengthUnitExtensions.MaxPeriods, result.Value.Schedule.Count);
     }
 
+    [Fact]
+    public async Task GrowthTooLargeToRepresentReturnsOverflowFailure()
+    {
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 1100m,
+            DownPayment = 10m,
+            EscrowPerPeriod = 0,
+            LengthUnit = LengthUnit.Months,
+            Length = LengthUnitExtensions.MaxPeriods,
+            PeriodsPerYear = 12,
+            AnnualInterestRate = 0.5m,
+            PaymentModifications = []
+        };
+
+        var result = await _calculator.Handle(request);
+
+        Assert.True(result.IsFailed);
+        Assert.IsType<LoanOverflowFailure>(result.Failures.Single());
+    }
+
     private static void CheckLoan(decimal paymentPerPeriod, decimal totalInterestPaid, decimal totalPaid, int numberOfPeriods, CalculateLoan.Response response)
     {
         Assert.Equal(paymentPerPeriod, decimal.Round(response.PaymentPerPeriod, 2));

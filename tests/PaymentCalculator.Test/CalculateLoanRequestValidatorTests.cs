@@ -65,6 +65,28 @@ public class CalculateLoanRequestValidatorTests
         Assert.True(_validator.Validate(request).IsSuccess);
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-2.5)]
+    public void InvalidWhenInterestRateIsMinusOneHundredPercentOrLess(double annualRate)
+    {
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 350000,
+            DownPayment = 10000,
+            EscrowPerPeriod = 0,
+            LengthUnit = LengthUnit.Years,
+            Length = 30,
+            PeriodsPerYear = 12,
+            AnnualInterestRate = (decimal)annualRate,
+            PaymentModifications = []
+        };
+
+        var failure = _validator.Validate(request).Failures.Single();
+
+        Assert.Equal(nameof(CalculateLoan.Request.AnnualInterestRate), failure.UiHandle);
+    }
+
     [Fact]
     public void InvalidWhenYearsNotGreaterThanZero()
     {

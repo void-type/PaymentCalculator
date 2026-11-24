@@ -8,7 +8,7 @@ namespace PaymentCalculator.Model;
 public static class CalculateInvestment
 {
     /// <summary>
-    /// Builds an investment request from user-facing inputs. The InvestmentRequest constructor throws for lengths under one period, so those are reported as failures here.
+    /// Builds an investment request from user-facing inputs. The InvestmentRequest constructor throws for lengths under one period and for rates of -100% or less, so those are reported as failures here.
     /// </summary>
     /// <param name="annualReturnRate">The annual return as a fraction (0.06 for 6%).</param>
     public static IResult<InvestmentRequest> CreateRequest(
@@ -22,6 +22,11 @@ public static class CalculateInvestment
         if (lengthUnit == LengthUnit.Years && periodsPerYear < 1)
         {
             return Result.Fail<InvestmentRequest>(new Failure("Periods per Year must be greater than zero.", "PeriodsPerYear"));
+        }
+
+        if (annualReturnRate <= -1)
+        {
+            return Result.Fail<InvestmentRequest>(new Failure("Annual Return Rate must be greater than -100%.", "AnnualReturnRate"));
         }
 
         int numberOfPeriods;
@@ -58,7 +63,7 @@ public static class CalculateInvestment
 
                 return Ok(response);
             }
-            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
+            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException or ArgumentOutOfRangeException)
             {
                 return Fail(new InvestmentOverflowFailure());
             }

@@ -44,6 +44,29 @@ public class CalculateInvestmentTests
         Assert.IsType<InvestmentOverflowFailure>(result.Failures.Single());
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-3)]
+    public void ReturnRateOfMinusOneHundredPercentOrLessFailsInsteadOfThrowing(double annualRate)
+    {
+        var result = CalculateInvestment.CreateRequest(1000m, 100m, (decimal)annualRate, LengthUnit.Years, 10, 12);
+
+        Assert.True(result.IsFailed);
+        Assert.Equal("AnnualReturnRate", result.Failures.Single().UiHandle);
+    }
+
+    [Fact]
+    public async Task GrowthTooLargeToRepresentReturnsOverflowFailure()
+    {
+        var request = CalculateInvestment.CreateRequest(1000m, 100m, 5m, LengthUnit.Months, LengthUnitExtensions.MaxPeriods, 12).Value;
+        var handler = new CalculateInvestment.Handler().AddRequestValidator(new CalculateInvestment.RequestValidator());
+
+        var result = await handler.Handle(request);
+
+        Assert.True(result.IsFailed);
+        Assert.IsType<InvestmentOverflowFailure>(result.Failures.Single());
+    }
+
     [Fact]
     public async Task CalculatesMonthlyGrowth()
     {
