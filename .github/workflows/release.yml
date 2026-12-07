@@ -24,6 +24,11 @@ jobs:
     permissions:
       contents: write # create the tag and GitHub release
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes
+
       - name: Tag and create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,5 +41,5 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "v$VERSION" \
-              --generate-notes
+              --notes-file release-notes/release-notes.md
           fi
