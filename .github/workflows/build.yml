@@ -1,5 +1,6 @@
-name: CI
+name: Build
 
+# Runs on PRs and pushes to main, and is called by the Release workflow.
 on:
   pull_request:
     branches: [main]
@@ -15,11 +16,14 @@ on:
       - '.config/**'
       - 'build/build.ps1'
       - 'build/buildSettings.ps1'
-      - '.github/workflows/ci.yml'
-  # Run manually from main to tag and create a GitHub release.
-  workflow_dispatch:
+      - '.github/workflows/build.yml'
+  workflow_call:
+    outputs:
+      version:
+        description: NuGet package version calculated by Nerdbank.GitVersioning.
+        value: ${{ jobs.build-and-test.outputs.version }}
 
-# Pushes are batched: a queued run is replaced by a newer one. Manual releases get their own group so a push can't replace them.
+# Pushes are batched: a queued run is replaced by a newer one. When called by Release, github.workflow is the caller's name, so this group stays separate and is never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -28,7 +32,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-and-test:
     # The WPF app only builds on Windows.
     runs-on: windows-latest
     outputs:
@@ -89,26 +93,3 @@ jobs:
           name: wpf-framework
           path: artifacts/dist/release/framework
           retention-days: 14
-
-  # The site is deployed from a local build, so a release is only a tag and notes. GitHub adds the source archives.
-  release:
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # create the tag and GitHub release
-    steps:
-      - name: Tag and create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "Release v$VERSION already exists."
-          else
-            gh release create "v$VERSION" \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "v$VERSION" \
-              --generate-notes
-          fi
