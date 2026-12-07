@@ -16,6 +16,7 @@ on:
       - '.config/**'
       - 'build/build.ps1'
       - 'build/buildSettings.ps1'
+      - 'build/releaseNotes.ps1'
       - '.github/workflows/build.yml'
   workflow_call:
     outputs:
@@ -56,12 +57,27 @@ jobs:
         shell: pwsh
         run: echo "version=$(dotnet nbgv get-version -v NuGetPackageVersion)" >> $env:GITHUB_OUTPUT
 
+      # Lists the commits since the previous release tag. Needs the full history and tags that this job checked out.
+      - name: Generate release notes
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./build/releaseNotes.ps1 -Version $env:VERSION
+
       - name: Coverage summary
         if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $summary = './artifacts/testCoverage/SummaryGithub.md'
           if (Test-Path $summary) { Get-Content $summary | Add-Content $env:GITHUB_STEP_SUMMARY }
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: artifacts/release-notes.md
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload test results
         if: ${{ !cancelled() }}
