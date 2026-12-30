@@ -19,6 +19,7 @@ jobs:
 
   # The site is deployed from a local build, so a release is only a tag and notes. GitHub adds the source archives.
   release:
+    name: Release v${{ needs.build.outputs.version }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
