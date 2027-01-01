@@ -354,6 +354,75 @@ public class CalculateLoanHandlerTests
         Assert.IsType<LoanOverflowFailure>(result.Failures.Single());
     }
 
+    [Fact]
+    public async Task MissedPaymentCapitalizesInterestAndLeavesBalance()
+    {
+        var standardPayment = Financial.Payment(0.05m / 12, 12, -1000);
+
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 1000m,
+            DownPayment = 0,
+            EscrowPerPeriod = 10m,
+            LengthUnit = LengthUnit.Months,
+            Length = 12,
+            PeriodsPerYear = 12,
+            AnnualInterestRate = 0.05m,
+            PaymentModifications = [new AmortizationPaymentModification(3, -standardPayment)]
+        };
+
+        var response = await _calculator.Handle(request).MapAsync(r => r.Value);
+
+        Assert.Equal(3.49m, decimal.Round(response.Schedule[2].InterestCapitalized, 2));
+        Assert.Equal(88.87m, decimal.Round(response.BalanceLeft, 2));
+        // Only what was paid counts: 11 payments plus escrow for all 12 periods.
+        Assert.Equal(1061.68m, decimal.Round(response.TotalPaid, 2));
+        Assert.Equal(0, response.PeriodsAfterPayoff);
+    }
+
+    [Fact]
+    public async Task ExtraPaymentPaysOffEarly()
+    {
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 1100m,
+            DownPayment = 100m,
+            EscrowPerPeriod = 0,
+            LengthUnit = LengthUnit.Months,
+            Length = 12,
+            PeriodsPerYear = 12,
+            AnnualInterestRate = 0.05m,
+            PaymentModifications = [new AmortizationPaymentModification(3, 800m)]
+        };
+
+        var response = await _calculator.Handle(request).MapAsync(r => r.Value);
+
+        Assert.Equal(0m, response.BalanceLeft);
+        Assert.Equal(9, response.PeriodsAfterPayoff);
+        Assert.Equal(1100m + response.TotalInterestPaid, response.TotalPaid);
+    }
+
+    [Fact]
+    public async Task StandardLoanHasNoPeriodsAfterPayoff()
+    {
+        var request = new CalculateLoan.Request
+        {
+            AssetCost = 1000m,
+            DownPayment = 0,
+            EscrowPerPeriod = 0,
+            LengthUnit = LengthUnit.Months,
+            Length = 12,
+            PeriodsPerYear = 12,
+            AnnualInterestRate = 0.05m,
+            PaymentModifications = []
+        };
+
+        var response = await _calculator.Handle(request).MapAsync(r => r.Value);
+
+        Assert.Equal(0m, response.BalanceLeft);
+        Assert.Equal(0, response.PeriodsAfterPayoff);
+    }
+
     private static void CheckLoan(decimal paymentPerPeriod, decimal totalInterestPaid, decimal totalPaid, int numberOfPeriods, CalculateLoan.Response response)
     {
         Assert.Equal(paymentPerPeriod, decimal.Round(response.PaymentPerPeriod, 2));

@@ -36,6 +36,8 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="125*" />
@@ -93,31 +95,43 @@
                 <TextBlock x:Name="TotalPaidTextBox" Text="{Binding Path=TotalPaid, Mode=OneWay, StringFormat=c}" TextAlignment="Right" />
             </Border>
 
-            <TextBlock x:Name="InterestSavedLabel" Text="Interest Saved" Grid.Row="10" Grid.Column="3" TextAlignment="Right" Margin="0,0,10,0" />
-            <Border BorderThickness="2" BorderBrush="DarkGray" Grid.Row="10" Grid.Column="4">
+            <TextBlock x:Name="BalanceLeftLabel" Text="Balance Left" Grid.Row="10" Grid.Column="3" TextAlignment="Right" Margin="0,0,10,0" />
+            <Border BorderThickness="2" BorderBrush="DarkGray" Grid.Row="10" Grid.Column="4" ToolTip="Still owed at the end of the loan, because some payments didn't cover the interest due">
+                <TextBlock x:Name="BalanceLeftTextBox" Text="{Binding Path=BalanceLeft, Mode=OneWay}" TextAlignment="Right" />
+            </Border>
+
+            <TextBlock x:Name="InterestSavedLabel" Text="Interest Saved" Grid.Row="12" Grid.Column="3" TextAlignment="Right" Margin="0,0,10,0" />
+            <Border BorderThickness="2" BorderBrush="DarkGray" Grid.Row="12" Grid.Column="4">
                 <TextBlock x:Name="InterestSavedTextBox" Text="{Binding Path=InterestSaved, Mode=OneWay}" TextAlignment="Right" />
             </Border>
 
-            <TextBlock x:Name="PeriodsSavedLabel" Text="Payments Saved" Grid.Row="12" Grid.Column="3" TextAlignment="Right" Margin="0,0,10,0" />
-            <Border BorderThickness="2" BorderBrush="DarkGray" Grid.Row="12" Grid.Column="4">
+            <TextBlock x:Name="PeriodsSavedLabel" Text="Payments Saved" Grid.Row="14" Grid.Column="3" TextAlignment="Right" Margin="0,0,10,0" />
+            <Border BorderThickness="2" BorderBrush="DarkGray" Grid.Row="14" Grid.Column="4">
                 <TextBlock x:Name="PeriodsSavedTextBox" Text="{Binding Path=PeriodsSaved, Mode=OneWay}" TextAlignment="Right" />
             </Border>
 
-            <Button x:Name="CalcButton" Content="Calculate" Click="CalcButton_Click" Grid.Row="14" Grid.Column="3" TabIndex="8" HorizontalAlignment="Stretch" Margin="10,0,0,0" Padding="0,10,0,10" />
-            <Button x:Name="ClearButton" Content="Clear" Click="ClearButton_Click" Grid.Row="14" Grid.Column="4" TabIndex="9" HorizontalAlignment="Stretch" Margin="10,0,0,0" Padding="0,10,0,10" />
+            <Button x:Name="CalcButton" Content="Calculate" Click="CalcButton_Click" Grid.Row="16" Grid.Column="3" TabIndex="8" HorizontalAlignment="Stretch" Margin="10,0,0,0" Padding="0,10,0,10" />
+            <Button x:Name="ClearButton" Content="Clear" Click="ClearButton_Click" Grid.Row="16" Grid.Column="4" TabIndex="9" HorizontalAlignment="Stretch" Margin="10,0,0,0" Padding="0,10,0,10" />
 
-            <Grid Grid.RowSpan="15" Grid.Row="0" Grid.Column="6">
+            <Grid Grid.RowSpan="17" Grid.Row="0" Grid.Column="6">
                 <DataGrid Name="AmortizationTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" ItemsSource="{Binding Path=Schedule, Mode=OneWay}" ColumnWidth="*" CellEditEnding="AmortizationTable_CellEditEnding">
                     <DataGrid.Columns>
                         <DataGridTextColumn Binding="{Binding Path=PeriodNumber, Mode=OneWay}" Header="#" Width="*" IsReadOnly="True" />
                         <DataGridTextColumn Binding="{Binding Path=InterestPayment, Mode=OneWay, StringFormat=c}" Header="Interest Paid" Width="3*" IsReadOnly="True" />
                         <DataGridTextColumn Binding="{Binding Path=PrincipalPayment, Mode=OneWay, StringFormat=c}" Header="Principal Paid" Width="3.5*" IsReadOnly="True" />
+                        <DataGridTextColumn Binding="{Binding Path=InterestCapitalized, Mode=OneWay, StringFormat=c}" Header="Interest Capitalized" Width="3.5*" IsReadOnly="True">
+                            <DataGridTextColumn.HeaderStyle>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="ToolTip" Value="Interest the payment didn't cover, added to the balance" />
+                                </Style>
+                            </DataGridTextColumn.HeaderStyle>
+                        </DataGridTextColumn>
                         <DataGridTextColumn Binding="{Binding Path=BalanceLeft, Mode=OneWay, StringFormat=c}" Header="Balance Left" Width="5*" IsReadOnly="True" />
                         <DataGridTextColumn Binding="{Binding Path=ModificationAmount, Mode=TwoWay, StringFormat=N2}" Header="Payment Modification" Width="4.5*">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="TextAlignment" Value="Right" />
-                                    <Setter Property="ToolTip" Value="Amount to add to the payment for this period" />
+                                    <Setter Property="ToolTip" Value="Amount to add to the payment for this period. Use a negative amount to pay less" />
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>

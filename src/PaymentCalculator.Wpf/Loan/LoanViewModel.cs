@@ -16,6 +16,7 @@ public class LoanViewModel : ViewModelBase
     private string _periodsSaved = string.Empty;
     private decimal _paymentPerPeriod;
     private decimal _totalPaid;
+    private string _balanceLeft = string.Empty;
     private decimal _totalInterestPaid;
     private decimal _totalEscrowPaid;
     private decimal _totalPrincipal;
@@ -75,7 +76,7 @@ public class LoanViewModel : ViewModelBase
     public string LengthLabel => IsLengthInYears ? "Years" : "Months";
 
     /// <summary>
-    /// Extra amounts to add to the payment, by period number. These persist even when a period falls off the end of the schedule.
+    /// Amounts to add to the payment, by period number. Negative amounts pay less. These persist even when a period falls off the end of the schedule.
     /// </summary>
     public Dictionary<int, decimal> PaymentModifications { get; } = [];
 
@@ -113,6 +114,15 @@ public class LoanViewModel : ViewModelBase
     {
         get => _totalPaid;
         set => SetProperty(ref _totalPaid, value);
+    }
+
+    /// <summary>
+    /// What is still owed at the end of the loan, or empty when it is paid off.
+    /// </summary>
+    public string BalanceLeft
+    {
+        get => _balanceLeft;
+        set => SetProperty(ref _balanceLeft, value);
     }
 
     public string InterestSaved

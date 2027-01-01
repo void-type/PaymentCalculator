@@ -67,7 +67,7 @@ public static class CalculateInvestment
             {
                 return Fail(new InvestmentOverflowFailure());
             }
-            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e.GetType() == typeof(OverflowException)))
+            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException or ArgumentOutOfRangeException))
             {
                 return Fail(new InvestmentOverflowFailure());
             }

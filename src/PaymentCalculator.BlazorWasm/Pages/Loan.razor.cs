@@ -68,9 +68,9 @@ public partial class Loan : ComponentBase
     private async Task ShowOutput(CalculateLoan.Response response)
     {
         var interestSaved = 0m;
-        var periodsSaved = 0;
 
-        if (response.Request.PaymentModifications.Any())
+        // Savings only make sense once the loan is paid off. Missed payments can lower the interest paid by leaving a balance owed.
+        if (response.Request.PaymentModifications.Any() && response.BalanceLeft <= 0)
         {
             var request = response.Request with
             {
@@ -83,7 +83,6 @@ public partial class Loan : ComponentBase
             {
                 var standardResponse = standardResponseResult.Value;
                 interestSaved = standardResponse.TotalInterestPaid - response.TotalInterestPaid;
-                periodsSaved = response.Schedule.Count(p => p.PrincipalPayment <= 0);
             }
         }
 
@@ -94,13 +93,15 @@ public partial class Loan : ComponentBase
             TotalInterestPaid = $"{response.TotalInterestPaid:c}",
             TotalEscrowPaid = $"{response.TotalEscrowPaid:c}",
             TotalPaid = $"{response.TotalPaid:c}",
+            BalanceLeft = response.BalanceLeft > 0 ? $"{response.BalanceLeft:c}" : string.Empty,
             InterestSaved = interestSaved > 0 ? $"{interestSaved:c}" : string.Empty,
-            PeriodsSaved = periodsSaved > 0 ? $"{periodsSaved}" : string.Empty,
+            PeriodsSaved = response.Request.PaymentModifications.Any() && response.PeriodsAfterPayoff > 0 ? $"{response.PeriodsAfterPayoff}" : string.Empty,
             Schedule = response.Schedule
                 .Select(p => new AmortizationOutputPeriodViewModel(
                     p.PeriodNumber,
                     p.InterestPayment,
                     p.PrincipalPayment,
+                    p.InterestCapitalized,
                     p.BalanceLeft))
                 .ToList()
         };
@@ -155,7 +156,7 @@ public partial class Loan : ComponentBase
             var existing = _inputModel.PaymentModifications.FirstOrDefault(x => x.PeriodNumber == periodNumber);
             if (existing != null)
             {
-                if (amount > 0)
+                if (amount != 0)
                 {
                     existing.ModificationAmount = amount;
                 }
@@ -164,7 +165,7 @@ public partial class Loan : ComponentBase
                     _inputModel.PaymentModifications.Remove(existing);
                 }
             }
-            else if (amount > 0)
+            else if (amount != 0)
             {
                 _inputModel.PaymentModifications.Add(new AmortizationInputPaymentModificationViewModel
                 {
@@ -204,7 +205,7 @@ public partial class Loan : ComponentBase
         [Display(Name = "Periods per Year")]
         public int PeriodsPerYear { get; set; } = 12;
 
-        [Display(Name = "Annual Interest Rate")]
+        [Display(Name = "Interest Rate (APR %)")]
         public decimal AnnualInterestRate { get; set; }
 
         [Display(Name = "Payment Modifications")]
@@ -228,6 +229,7 @@ public partial class Loan : ComponentBase
         public string TotalInterestPaid { get; set; } = string.Empty;
         public string TotalEscrowPaid { get; set; } = string.Empty;
         public string TotalPaid { get; set; } = string.Empty;
+        public string BalanceLeft { get; set; } = string.Empty;
         public string InterestSaved { get; set; } = string.Empty;
         public string PeriodsSaved { get; set; } = string.Empty;
         public IReadOnlyList<AmortizationOutputPeriodViewModel> Schedule { get; set; } = new List<AmortizationOutputPeriodViewModel>();
@@ -235,17 +237,19 @@ public partial class Loan : ComponentBase
 
     private sealed class AmortizationOutputPeriodViewModel
     {
-        public AmortizationOutputPeriodViewModel(int periodNumber, decimal interestPayment, decimal principalPayment, decimal balanceLeft)
+        public AmortizationOutputPeriodViewModel(int periodNumber, decimal interestPayment, decimal principalPayment, decimal interestCapitalized, decimal balanceLeft)
         {
             PeriodNumber = periodNumber.ToString();
             InterestPayment = $"{interestPayment:c}";
             PrincipalPayment = $"{principalPayment:c}";
+            InterestCapitalized = $"{interestCapitalized:c}";
             BalanceLeft = $"{balanceLeft:c}";
         }
 
         public string PeriodNumber { get; }
         public string InterestPayment { get; }
         public string PrincipalPayment { get; }
+        public string InterestCapitalized { get; }
         public string BalanceLeft { get; }
     }
 }

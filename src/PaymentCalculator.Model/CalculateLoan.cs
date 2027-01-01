@@ -23,13 +23,18 @@ public static class CalculateLoan
 
                 var amortizationResponse = AmortizationCalculator.Calculate(amortizationRequest);
 
+                var totalEscrowPaid = request.EscrowPerPeriod * numberOfPeriods;
+
                 var response = new Response
                 {
                     TotalPrincipal = totalPrincipal,
                     PaymentPerPeriod = amortizationResponse.PaymentPerPeriod + request.EscrowPerPeriod,
                     TotalInterestPaid = amortizationResponse.TotalInterestPaid,
-                    TotalEscrowPaid = request.EscrowPerPeriod * numberOfPeriods,
-                    TotalPaid = request.AssetCost + amortizationResponse.TotalInterestPaid + (request.EscrowPerPeriod * numberOfPeriods),
+                    TotalEscrowPaid = totalEscrowPaid,
+                    // What was actually paid. A missed or reduced payment that doesn't cover the interest leaves a balance, which isn't counted as paid.
+                    TotalPaid = request.DownPayment + amortizationResponse.TotalPaid + totalEscrowPaid,
+                    BalanceLeft = amortizationResponse.Schedule[^1].BalanceLeft,
+                    PeriodsAfterPayoff = CountPeriodsAfterPayoff(totalPrincipal, amortizationResponse.Schedule),
                     Schedule = amortizationResponse.Schedule,
                     Request = request
                 };
@@ -40,11 +45,33 @@ public static class CalculateLoan
             {
                 return Fail(new LoanOverflowFailure());
             }
-            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e.GetType() == typeof(OverflowException)))
+            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException or ArgumentOutOfRangeException))
             {
                 return Fail(new LoanOverflowFailure());
             }
         }
+    }
+
+    /// <summary>
+    /// Counts the periods left in the schedule after the balance reaches zero, which is how many payments extra payments saved.
+    /// A period with a missed payment isn't counted, because the balance hasn't been paid off yet.
+    /// </summary>
+    private static int CountPeriodsAfterPayoff(decimal totalPrincipal, IReadOnlyList<AmortizationPeriod> schedule)
+    {
+        if (totalPrincipal <= 0)
+        {
+            return 0;
+        }
+
+        for (var i = 0; i < schedule.Count; i++)
+        {
+            if (schedule[i].BalanceLeft <= 0)
+            {
+                return schedule.Count - i - 1;
+            }
+        }
+
+        return 0;
     }
 
     public record Request
@@ -66,6 +93,16 @@ public static class CalculateLoan
         public required decimal TotalInterestPaid { get; init; }
         public required decimal TotalEscrowPaid { get; init; }
         public required decimal TotalPaid { get; init; }
+
+        /// <summary>
+        /// The balance still owed after the last period. Only above zero when payments were reduced below the interest due.
+        /// </summary>
+        public required decimal BalanceLeft { get; init; }
+
+        /// <summary>
+        /// The number of periods in the schedule after the loan is paid off.
+        /// </summary>
+        public required int PeriodsAfterPayoff { get; init; }
         public required IReadOnlyList<AmortizationPeriod> Schedule { get; init; }
         public required Request Request { get; init; }
     }
