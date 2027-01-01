@@ -28,6 +28,12 @@ public partial class RepeatModificationForm : ComponentBase
     [Parameter, EditorRequired]
     public int NumberOfPeriods { get; set; }
 
+    /// <summary>
+    /// The hint in the blank Last Period box, which means the last period of the schedule.
+    /// </summary>
+    [Parameter]
+    public string LastPeriodPlaceholder { get; set; } = "End";
+
     [Parameter]
     public EventCallback<RepeatModification> OnApply { get; set; }
 

@@ -91,9 +91,9 @@
         </div>
 
         <div class="form-group">
-          <label for="TotalContributions">Total Contributions</label>
+          <label for="TotalContributions">Net Contributions</label>
           <InputText id="TotalContributions" @bind-Value="_outputModel.TotalContributions" class="form-control"
-                     readonly />
+                     readonly title="Contributions minus withdrawals, not counting the initial investment" />
         </div>
 
         <div class="form-group">
@@ -113,7 +113,7 @@
   @if (_outputModel.Schedule.Any())
   {
     <RepeatModificationForm Title="Repeat a Contribution Change" NumberOfPeriods="@_outputModel.Schedule.Count" OnApply="@ApplyRepeatAsync"
-                            AmountTitle="Amount to add to each contribution in the range. A contribution below zero is a withdrawal" />
+                            AmountTitle="Amount to add to each contribution in the range. A contribution below zero is a withdrawal. Use 0 to remove the range's changes" />
 
     <table class="table table-sm mt-4">
       <thead>

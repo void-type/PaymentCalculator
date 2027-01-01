@@ -14,12 +14,6 @@ public class InvestmentOverflowFailure(string message, string? uiHandle = null) 
         new($"The investment is too long to calculate. The maximum is {LengthUnitExtensions.MaxPeriods:n0} periods.", "Length");
 
     /// <summary>
-    /// The rate compounds to a number too large to represent over this many periods.
-    /// </summary>
-    public static InvestmentOverflowFailure RateTooHigh() =>
-        new("The return rate is too high to calculate over this length. Try a lower rate or a shorter length.", "AnnualReturnRate");
-
-    /// <summary>
     /// The amounts are too large to calculate.
     /// </summary>
     public static InvestmentOverflowFailure TooLarge() =>

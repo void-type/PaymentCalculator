@@ -145,7 +145,8 @@
   @if (_outputModel.Schedule.Any())
   {
     <RepeatModificationForm Title="Repeat a Payment Modification" NumberOfPeriods="@_outputModel.Schedule.Count" OnApply="@ApplyRepeatAsync"
-                            AmountTitle="Amount to add to each payment in the range. Use a negative amount to pay less" />
+                            LastPeriodPlaceholder="End of loan"
+                            AmountTitle="Amount to add to each payment in the range. Use a negative amount to pay less, or 0 to remove the range's modifications" />
 
     <table class="table table-sm mt-4">
       <thead>
