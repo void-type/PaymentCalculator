@@ -51,7 +51,7 @@ public class LoanViewModel : ViewModelBase
         set => SetProperty(ref _selectedPeriodType, value);
     }
 
-    public static IEnumerable<PeriodType> PeriodTypes => Enum.GetValues(typeof(PeriodType)).Cast<PeriodType>();
+    public static IEnumerable<PeriodType> PeriodTypes => Enum.GetValues<PeriodType>();
 
     public static IEnumerable<LengthUnit> LengthUnits => [LengthUnit.Years, LengthUnit.Months];
 

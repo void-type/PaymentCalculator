@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using PaymentCalculator.Model;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using VoidCore.Finance;
 using VoidCore.Model.Events;
 using VoidCore.Model.Functional;
@@ -11,7 +12,7 @@ namespace PaymentCalculator.BlazorWasm.Pages;
 
 public partial class Investment : ComponentBase
 {
-    private static readonly Dictionary<string, int> _contributionFrequencies = new()
+    private static readonly Dictionary<string, int> _contributionFrequencies = new(StringComparer.Ordinal)
     {
         ["Monthly"] = 12,
         ["Quarterly"] = 4,
@@ -67,7 +68,7 @@ public partial class Investment : ComponentBase
             TotalInterestEarned = $"{response.TotalInterestEarned:c}",
             Schedule = response.Schedule
                 .Select(p => new InvestmentOutputPeriodViewModel(
-                    p.PeriodNumber.ToString(),
+                    p.PeriodNumber.ToString(CultureInfo.CurrentCulture),
                     $"{p.Contribution:c}",
                     $"{p.InterestEarned:c}",
                     $"{p.PeriodEndBalance:c}"))
@@ -112,7 +113,7 @@ public partial class Investment : ComponentBase
     {
         return string.Join(" ",
             "form-control",
-            (_validationFields.Contains(fieldName) ? "invalid" : null));
+            (_validationFields.Contains(fieldName, StringComparer.Ordinal) ? "invalid" : null));
     }
 
     private sealed class InvestmentInputViewModel
@@ -144,19 +145,11 @@ public partial class Investment : ComponentBase
         public IReadOnlyList<InvestmentOutputPeriodViewModel> Schedule { get; set; } = new List<InvestmentOutputPeriodViewModel>();
     }
 
-    private sealed class InvestmentOutputPeriodViewModel
+    private sealed class InvestmentOutputPeriodViewModel(string periodNumber, string contribution, string interestEarned, string periodEndBalance)
     {
-        public InvestmentOutputPeriodViewModel(string periodNumber, string contribution, string interestEarned, string periodEndBalance)
-        {
-            PeriodNumber = periodNumber;
-            Contribution = contribution;
-            InterestEarned = interestEarned;
-            PeriodEndBalance = periodEndBalance;
-        }
-
-        public string PeriodNumber { get; }
-        public string Contribution { get; }
-        public string InterestEarned { get; }
-        public string PeriodEndBalance { get; }
+        public string PeriodNumber { get; } = periodNumber;
+        public string Contribution { get; } = contribution;
+        public string InterestEarned { get; } = interestEarned;
+        public string PeriodEndBalance { get; } = periodEndBalance;
     }
 }

@@ -10,7 +10,12 @@ public static class CalculateInvestment
     /// <summary>
     /// Builds an investment request from user-facing inputs. The InvestmentRequest constructor throws for lengths under one period and for rates of -100% or less, so those are reported as failures here.
     /// </summary>
+    /// <param name="initialInvestment">The amount invested at the start.</param>
+    /// <param name="periodicContribution">The amount added each period.</param>
     /// <param name="annualReturnRate">The annual return as a fraction (0.06 for 6%).</param>
+    /// <param name="lengthUnit">Whether the length is in months or years.</param>
+    /// <param name="length">How long to invest, in the length unit.</param>
+    /// <param name="periodsPerYear">How many contributions a year. Ignored when the length is in months.</param>
     public static IResult<InvestmentRequest> CreateRequest(
         decimal initialInvestment,
         decimal periodicContribution,

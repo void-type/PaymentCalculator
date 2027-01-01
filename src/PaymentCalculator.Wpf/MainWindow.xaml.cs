@@ -13,7 +13,7 @@ namespace PaymentCalculator.Wpf;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private readonly IEventHandler<CalculateLoan.Request, CalculateLoan.Response> _calculateLoanHandler;
+    private readonly EventHandlerDecorator<CalculateLoan.Request, CalculateLoan.Response> _calculateLoanHandler;
 
     public MainWindow()
     {

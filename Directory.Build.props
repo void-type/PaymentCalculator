@@ -1,7 +1,17 @@
 <Project>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <GenerateFullPaths>true</GenerateFullPaths>
+    <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateFullPaths>true</GenerateFullPaths>
+    <!-- NuGet Audit runs on every restore. Fail on known vulnerabilities, including transitive packages. Offline audit failures (NU1900) stay warnings. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <!-- updateDependencies.ps1 sets NuGetAuditWarnAsError=false (environment variable) so a vulnerable package can't block the update that fixes it. -->
+  <PropertyGroup Condition="'$(NuGetAuditWarnAsError)' != 'false'">
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 </Project>

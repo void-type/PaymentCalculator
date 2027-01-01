@@ -50,28 +50,28 @@ public static class CalculateLoan
                 return Fail(new LoanOverflowFailure());
             }
         }
-    }
 
-    /// <summary>
-    /// Counts the periods left in the schedule after the balance reaches zero, which is how many payments extra payments saved.
-    /// A period with a missed payment isn't counted, because the balance hasn't been paid off yet.
-    /// </summary>
-    private static int CountPeriodsAfterPayoff(decimal totalPrincipal, IReadOnlyList<AmortizationPeriod> schedule)
-    {
-        if (totalPrincipal <= 0)
+        /// <summary>
+        /// Counts the periods left in the schedule after the balance reaches zero, which is how many payments extra payments saved.
+        /// A period with a missed payment isn't counted, because the balance hasn't been paid off yet.
+        /// </summary>
+        private static int CountPeriodsAfterPayoff(decimal totalPrincipal, IReadOnlyList<AmortizationPeriod> schedule)
         {
+            if (totalPrincipal <= 0)
+            {
+                return 0;
+            }
+
+            for (var i = 0; i < schedule.Count; i++)
+            {
+                if (schedule[i].BalanceLeft <= 0)
+                {
+                    return schedule.Count - i - 1;
+                }
+            }
+
             return 0;
         }
-
-        for (var i = 0; i < schedule.Count; i++)
-        {
-            if (schedule[i].BalanceLeft <= 0)
-            {
-                return schedule.Count - i - 1;
-            }
-        }
-
-        return 0;
     }
 
     public record Request
