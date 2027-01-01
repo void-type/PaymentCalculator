@@ -12,6 +12,7 @@ public partial class RepeatModificationForm : ComponentBase
     private readonly RepeatModificationViewModel _model = new();
     private IEnumerable<string> _messages = [];
     private IEnumerable<string> _fields = [];
+    private int _lastNumberOfPeriods;
 
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
@@ -36,6 +37,21 @@ public partial class RepeatModificationForm : ComponentBase
 
     [Parameter]
     public EventCallback<RepeatModification> OnApply { get; set; }
+
+    /// <summary>
+    /// A failed Apply's messages were about the old schedule, so clear them when the schedule's length changes.
+    /// </summary>
+    protected override void OnParametersSet()
+    {
+        if (NumberOfPeriods == _lastNumberOfPeriods)
+        {
+            return;
+        }
+
+        _lastNumberOfPeriods = NumberOfPeriods;
+        _messages = [];
+        _fields = [];
+    }
 
     private async Task ApplyAsync()
     {
