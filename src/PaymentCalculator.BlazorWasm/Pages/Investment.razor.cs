@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.AspNetCore.Components.Web;
 using PaymentCalculator.BlazorWasm.Shared;
 using PaymentCalculator.Model;
 using System.ComponentModel.DataAnnotations;
@@ -102,14 +101,6 @@ public partial class Investment : ComponentBase
         _validationFields = [];
 
         _editContext = new EditContext(_inputModel);
-    }
-
-    private async Task HandleKeyPressAsync(KeyboardEventArgs eventArgs)
-    {
-        if (eventArgs.Key == "Enter")
-        {
-            await CalcAsync();
-        }
     }
 
     private string GetContributionChangeInputValue(int periodNumber)

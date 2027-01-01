@@ -10,7 +10,8 @@
   <h1>Loan Calculator</h1>
   <PageTitle>Loan Calculator</PageTitle>
 
-  <EditForm class="mt-4" Model="_inputModel" OnValidSubmit="@CalcAsync" @onkeypress="@HandleKeyPressAsync">
+  @* Every field recalculates when it changes (leaving the box or pressing Enter), so the form has no submit button. *@
+  <EditForm class="mt-4" EditContext="_editContext">
     <DataAnnotationsValidator />
     @if (_validationMessages.Any() || _editContext?.GetValidationMessages()?.Any() == true)
     {
@@ -137,8 +138,7 @@
     </div>
 
     <div class="form-row">
-      <button class="btn btn-dark mr-1" type="submit">Calculate</button>
-      <button class="btn btn-dark" @onclick="Clear">Clear</button>
+      <button class="btn btn-dark" type="button" @onclick="Clear">Clear</button>
     </div>
   </EditForm>
 
