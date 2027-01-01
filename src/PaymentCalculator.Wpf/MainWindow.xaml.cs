@@ -138,6 +138,8 @@ public partial class MainWindow : Window
     {
         var request = GetRequestFromViewModel((LoanViewModel)DataContext);
 
+        // The callbacks update the view model, so they must run on the UI thread. VoidCore's Tee methods use ConfigureAwait(false),
+        // which is only safe because CalculateLoan.Handler is synchronous and its task is already complete. Marshal to the Dispatcher if it becomes async.
         await _calculateLoanHandler
             .Handle(request)
             .TeeOnFailureAsync(failures => ShowFailureMessages(failures))
