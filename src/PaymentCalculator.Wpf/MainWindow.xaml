@@ -114,7 +114,55 @@
             <Button x:Name="ClearButton" Content="Clear" Click="ClearButton_Click" Grid.Row="16" Grid.Column="4" TabIndex="9" HorizontalAlignment="Stretch" Margin="10,0,0,0" Padding="0,10,0,10" />
 
             <Grid Grid.RowSpan="17" Grid.Row="0" Grid.Column="6">
-                <DataGrid Name="AmortizationTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" ItemsSource="{Binding Path=Schedule, Mode=OneWay}" ColumnWidth="*" CellEditEnding="AmortizationTable_CellEditEnding">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Sets the same modification on a range of periods. Enabled once there is a schedule to modify. -->
+                <Grid Grid.Row="0" Margin="0,0,0,10" IsEnabled="{Binding Path=HasSchedule, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="2*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="Repeat a Payment Modification" FontWeight="SemiBold" Grid.Row="0" Grid.ColumnSpan="5" Margin="0,0,0,4" />
+
+                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,6,0">
+                        <TextBlock Text="Amount" />
+                        <TextBox x:Name="RepeatAmountTextBox" Text="{Binding Path=RepeatAmount, Mode=TwoWay, StringFormat=N2}" TextAlignment="Right" ToolTip="Amount to add to each payment in the range. Use a negative amount to pay less" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,6,0">
+                        <TextBlock Text="First Period" />
+                        <TextBox x:Name="RepeatFirstPeriodTextBox" Text="{Binding Path=RepeatFirstPeriod, Mode=TwoWay}" TextAlignment="Right" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,6,0">
+                        <TextBlock Text="Last Period" />
+                        <TextBox x:Name="RepeatLastPeriodTextBox" Text="{Binding Path=RepeatLastPeriod, Mode=TwoWay, TargetNullValue=''}" TextAlignment="Right" ToolTip="Leave blank for the end of the loan" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Grid.Column="3" Margin="0,0,6,0">
+                        <TextBlock Text="Every (periods)" />
+                        <TextBox x:Name="RepeatEveryNPeriodsTextBox" Text="{Binding Path=RepeatEveryNPeriods, Mode=TwoWay}" TextAlignment="Right" ToolTip="1 is every period. 12 is once a year for monthly payments" />
+                    </StackPanel>
+
+                    <Button x:Name="ApplyRepeatButton" Content="Apply" Click="ApplyRepeatButton_Click" Grid.Row="1" Grid.Column="4" VerticalAlignment="Bottom" Padding="0,2,0,2" />
+
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="5" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="DimGray"
+                               Text="For example, every month for a year: First 1, Last 12, Every 1. Once a year to the end: Last blank, Every 12. An amount of 0 removes the modifications in the range." />
+                </Grid>
+
+                <DataGrid Grid.Row="1" Name="AmortizationTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" ItemsSource="{Binding Path=Schedule, Mode=OneWay}" ColumnWidth="*" CellEditEnding="AmortizationTable_CellEditEnding">
                     <DataGrid.Columns>
                         <DataGridTextColumn Binding="{Binding Path=PeriodNumber, Mode=OneWay}" Header="#" Width="*" IsReadOnly="True" />
                         <DataGridTextColumn Binding="{Binding Path=InterestPayment, Mode=OneWay, StringFormat=c}" Header="Interest Paid" Width="3*" IsReadOnly="True" />
