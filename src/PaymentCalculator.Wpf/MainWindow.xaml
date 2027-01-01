@@ -131,7 +131,6 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <TextBlock Text="Repeat a Payment Modification" FontWeight="SemiBold" Grid.Row="0" Grid.ColumnSpan="5" Margin="0,0,0,4" />
@@ -157,9 +156,6 @@
                     </StackPanel>
 
                     <Button x:Name="ApplyRepeatButton" Content="Apply" Click="ApplyRepeatButton_Click" Grid.Row="1" Grid.Column="4" VerticalAlignment="Bottom" Padding="0,2,0,2" />
-
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="5" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="DimGray"
-                               Text="For example, every month for a year: First 1, Last 12, Every 1. Once a year to the end: Last blank, Every 12. An amount of 0 removes the modifications in the range." />
                 </Grid>
 
                 <DataGrid Grid.Row="1" Name="AmortizationTable" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" ItemsSource="{Binding Path=Schedule, Mode=OneWay}" ColumnWidth="*" CellEditEnding="AmortizationTable_CellEditEnding">

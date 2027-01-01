@@ -146,10 +146,6 @@
   {
     <EditForm class="mt-4" Model="_repeatModel" OnValidSubmit="@ApplyRepeatAsync">
       <h2 class="h5">Repeat a Payment Modification</h2>
-      <p class="text-muted mb-2">
-        Set the same modification on a range of periods, such as an extra payment every month for a year (First 1, Last 12, Every 1)
-        or once a year to the end of the loan (Last blank, Every 12). An amount of 0 removes the modifications in the range.
-      </p>
 
       @* Shows the framework's message when a box holds something that isn't a number. *@
       <ValidationSummary class="mb-2" />
