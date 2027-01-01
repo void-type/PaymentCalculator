@@ -11,11 +11,21 @@ public static class CalculateLoan
     {
         protected override IResult<Response> HandleSync(Request request)
         {
+            int numberOfPeriods;
+            int periodsPerYear;
+
+            try
+            {
+                (numberOfPeriods, periodsPerYear) = request.LengthUnit.ToPeriods(request.Length, request.PeriodsPerYear);
+            }
+            catch (OverflowException)
+            {
+                return Fail(LoanOverflowFailure.TooManyPeriods());
+            }
+
             try
             {
                 var totalPrincipal = request.AssetCost - request.DownPayment;
-
-                var (numberOfPeriods, periodsPerYear) = request.LengthUnit.ToPeriods(request.Length, request.PeriodsPerYear);
 
                 var ratePerPeriod = request.AnnualInterestRate == 0 ? 0 : request.AnnualInterestRate / periodsPerYear;
 
@@ -23,7 +33,10 @@ public static class CalculateLoan
 
                 var amortizationResponse = AmortizationCalculator.Calculate(amortizationRequest);
 
-                var totalEscrowPaid = request.EscrowPerPeriod * numberOfPeriods;
+                var periodsAfterPayoff = CountPeriodsAfterPayoff(totalPrincipal, amortizationResponse.Schedule);
+
+                // Escrow is collected with each payment, so it stops when the loan is paid off.
+                var totalEscrowPaid = request.EscrowPerPeriod * (numberOfPeriods - periodsAfterPayoff);
 
                 var response = new Response
                 {
@@ -31,23 +44,28 @@ public static class CalculateLoan
                     PaymentPerPeriod = amortizationResponse.PaymentPerPeriod + request.EscrowPerPeriod,
                     TotalInterestPaid = amortizationResponse.TotalInterestPaid,
                     TotalEscrowPaid = totalEscrowPaid,
-                    // Principal and interest actually paid, so a balance left by reduced payments isn't counted. Escrow covers the full term, even after an early payoff.
+                    // Only what was actually paid, so a balance left by reduced payments isn't counted.
                     TotalPaid = request.DownPayment + amortizationResponse.TotalPaid + totalEscrowPaid,
                     BalanceLeft = amortizationResponse.Schedule[^1].BalanceLeft,
-                    PeriodsAfterPayoff = CountPeriodsAfterPayoff(totalPrincipal, amortizationResponse.Schedule),
+                    PeriodsAfterPayoff = periodsAfterPayoff,
                     Schedule = amortizationResponse.Schedule,
                     Request = request
                 };
 
                 return Ok(response);
             }
-            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException or ArgumentOutOfRangeException)
+            catch (ArgumentOutOfRangeException)
             {
-                return Fail(new LoanOverflowFailure());
+                // VoidCore throws this when the rate compounds past what a decimal can hold. The validator already rejects rates of -100% or less.
+                return Fail(LoanOverflowFailure.RateTooHigh());
+            }
+            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
+            {
+                return Fail(LoanOverflowFailure.TooLarge());
             }
             catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException or ArgumentOutOfRangeException))
             {
-                return Fail(new LoanOverflowFailure());
+                return Fail(LoanOverflowFailure.TooLarge());
             }
         }
 

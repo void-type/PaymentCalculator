@@ -43,7 +43,7 @@ public static class CalculateInvestment
         }
         catch (OverflowException)
         {
-            return Result.Fail<InvestmentRequest>(new InvestmentOverflowFailure());
+            return Result.Fail<InvestmentRequest>(InvestmentOverflowFailure.TooManyPeriods());
         }
 
         if (numberOfPeriods < 1)
@@ -68,13 +68,18 @@ public static class CalculateInvestment
 
                 return Ok(response);
             }
-            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException or ArgumentOutOfRangeException)
+            catch (ArgumentOutOfRangeException)
             {
-                return Fail(new InvestmentOverflowFailure());
+                // VoidCore throws this when the rate compounds past what a decimal can hold. CreateRequest already rejects rates of -100% or less.
+                return Fail(InvestmentOverflowFailure.RateTooHigh());
+            }
+            catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
+            {
+                return Fail(InvestmentOverflowFailure.TooLarge());
             }
             catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException or ArgumentOutOfRangeException))
             {
-                return Fail(new InvestmentOverflowFailure());
+                return Fail(InvestmentOverflowFailure.TooLarge());
             }
         }
     }

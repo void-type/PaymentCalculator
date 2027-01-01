@@ -42,6 +42,7 @@ public class CalculateInvestmentTests
 
         Assert.True(result.IsFailed);
         Assert.IsType<InvestmentOverflowFailure>(result.Failures.Single());
+        Assert.Equal("Length", result.Failures.Single().UiHandle);
     }
 
     [Theory]
@@ -65,6 +66,8 @@ public class CalculateInvestmentTests
 
         Assert.True(result.IsFailed);
         Assert.IsType<InvestmentOverflowFailure>(result.Failures.Single());
+        // The balance overflows while compounding, which could be the rate, the length, or the amounts.
+        Assert.Null(result.Failures.Single().UiHandle);
     }
 
     [Fact]
