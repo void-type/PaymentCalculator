@@ -167,8 +167,8 @@
             <td>
               <input type="number"
                      step="0.01"
-                     value="@GetModificationForPeriod(period.PeriodNumber)"
-                     @onchange="@(async (ChangeEventArgs e) => await SetModificationForPeriod(period.PeriodNumber, decimal.TryParse(e.Value?.ToString(), out var val) ? val : 0m))"
+                     value="@GetModificationInputValue(period.PeriodNumber)"
+                     @onchange="@(async (ChangeEventArgs e) => await SetModificationFromInputAsync(period.PeriodNumber, e.Value?.ToString()))"
                      class="form-control form-control-sm"
                      title="Amount to add to this period's payment. Use a negative amount to pay less, for example the negative payment for a missed payment" />
             </td>

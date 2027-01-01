@@ -135,6 +135,24 @@ public partial class Loan : ComponentBase
         }
     }
 
+    /// <summary>
+    /// Number inputs always use invariant text (a period for the decimal point), whatever the browser's language.
+    /// </summary>
+    private string GetModificationInputValue(string periodNumberStr)
+    {
+        return GetModificationForPeriod(periodNumberStr).ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Number inputs send invariant text, or an empty string when the box is cleared or holds something that isn't a number. Empty removes the modification.
+    /// </summary>
+    private async Task SetModificationFromInputAsync(string periodNumberStr, string? inputValue)
+    {
+        var amount = decimal.TryParse(inputValue, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+
+        await SetModificationForPeriod(periodNumberStr, amount);
+    }
+
     private decimal GetModificationForPeriod(string periodNumberStr)
     {
         if (int.TryParse(periodNumberStr, NumberStyles.Integer, CultureInfo.CurrentCulture, out var periodNumber))
