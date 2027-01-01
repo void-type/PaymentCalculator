@@ -96,20 +96,6 @@ try {
 
     dotnet publish "$blazorWasmProjectFolder" --configuration "$Configuration" --output './artifacts/dist/release/blazorWasm'
     Stop-OnError
-
-    dotnet publish "$wpfProjectFolder" --configuration "$Configuration" --output './artifacts/dist/release/portable' `
-      --runtime 'win-x64' `
-      --self-contained true `
-      /p:PublishSingleFile=true `
-      /p:PublishReadyToRun=true `
-      /p:IncludeNativeLibrariesForSelfExtract=true
-    Stop-OnError
-
-    dotnet publish "$wpfProjectFolder" --configuration "$Configuration" --output './artifacts/dist/release/framework' `
-      --runtime 'win-x64' `
-      --self-contained false `
-      /p:PublishSingleFile=true
-    Stop-OnError
   }
 
   $projectVersion = (dotnet nbgv get-version -f json | ConvertFrom-Json).NuGetPackageVersion

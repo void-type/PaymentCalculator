@@ -12,7 +12,7 @@ dotnet_diagnostic.IDE0060.severity = warning
 dotnet_diagnostic.IDE1006.severity = warning
 
 # Async
-# The Model library is synchronous and the UI apps need to resume on their synchronization context (Blazor and WPF), so ConfigureAwait(false) isn't wanted.
+# The Model library is synchronous and the Blazor app needs to resume on its synchronization context, so ConfigureAwait(false) isn't wanted.
 dotnet_diagnostic.MA0004.severity = none
 dotnet_diagnostic.RCS1090.severity = none
 # RCS1229: Use async/await when necessary (returning a Task from inside using/try is a bug)
