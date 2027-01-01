@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/github/license/void-type/PaymentCalculator.svg)](https://github.com/void-type/PaymentCalculator/blob/main/LICENSE.txt)
 [![ReleaseVersion](https://img.shields.io/github/release/void-type/PaymentCalculator.svg)](https://github.com/void-type/PaymentCalculator/releases)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/void-type/PaymentCalculator/build.yml?branch=main)](https://github.com/void-type/PaymentCalculator/actions/workflows/build.yml)
+[![Build Status](https://github.com/void-type/PaymentCalculator/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/void-type/PaymentCalculator/actions/workflows/build.yml)
 
 Payment Calculator is a loan amortization calculator made with .NET.
 
@@ -20,6 +20,7 @@ Releases prior to 2.0 were built with .NET Framework 4.6.1 and should run on Win
 
 * Build an amortization schedule for loans and mortgages.
 * See loan metrics like total interest paid and total paid over the lifetime of the loan.
+* Add to or reduce any payment. A payment that doesn't cover the interest due adds the unpaid interest to the balance (capitalized interest), and any balance still owed at the end is shown.
 
 This project uses the [VoidCore.Finance](https://github.com/void-type/VoidCore) library.
 
@@ -35,8 +36,18 @@ I can't guarantee it will be bug-free, but there are some unit tests for common 
 
 ## Developers
 
-To work on Payment Calculator, you will need the [.NET Core SDK](https://dotnet.microsoft.com/download).
+To work on Payment Calculator, you will need the [.NET SDK](https://dotnet.microsoft.com/download). The WPF app only builds on Windows.
 
-See the /build folder for scripts used to test and build this project. Run build.ps1 to make a production build.
+See the /build folder for scripts used to test and build this project.
 
-There are [VSCode](https://code.visualstudio.com/) tasks for each script. The build task (ctrl + shift + b) performs the standard CI build.
+There are [VSCode](https://code.visualstudio.com/) tasks for each script. The build task (ctrl + shift + b) performs the standard production CI build.
+
+Run build.ps1 to make a production build.
+
+```powershell
+./build/build.ps1
+```
+
+Restore fails on known vulnerabilities in any package, including transitive ones (NuGet Audit). Run `./build/updateDependencies.ps1` to update packages and tools within their current major version.
+
+CI runs on [GitHub Actions](https://github.com/void-type/PaymentCalculator/actions/workflows/build.yml). To tag and create a GitHub release, run the Release workflow manually on main. The release notes list the commit subjects since the previous release tag (`build/releaseNotes.ps1`). Start a commit subject with `[skip notes]` to leave it out. The site is deployed from a local build with the deploy scripts.
