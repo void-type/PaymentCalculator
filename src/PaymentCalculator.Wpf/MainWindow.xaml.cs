@@ -70,6 +70,14 @@ public partial class MainWindow : Window
 
     private async void ApplyRepeatButton_Click(object sender, RoutedEventArgs e)
     {
+        // A box that doesn't hold a number keeps its last good value in the view model, so stop instead of applying that.
+        if (Validation.GetHasError(RepeatAmountTextBox) || Validation.GetHasError(RepeatFirstPeriodTextBox)
+            || Validation.GetHasError(RepeatLastPeriodTextBox) || Validation.GetHasError(RepeatEveryNPeriodsTextBox))
+        {
+            MessageBox.Show("Enter numbers in the highlighted repeat boxes.");
+            return;
+        }
+
         var viewModel = (LoanViewModel)DataContext;
 
         var result = PaymentModificationRange.GetPeriods(

@@ -154,7 +154,7 @@ public partial class Loan : ComponentBase
     /// </summary>
     private async Task SetModificationFromInputAsync(string periodNumberStr, string? inputValue)
     {
-        var amount = decimal.TryParse(inputValue, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        var amount = decimal.TryParse(inputValue, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
 
         await SetModificationForPeriod(periodNumberStr, amount);
     }

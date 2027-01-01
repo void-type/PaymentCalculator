@@ -137,7 +137,7 @@
 
                     <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,6,0">
                         <TextBlock Text="Amount" />
-                        <TextBox x:Name="RepeatAmountTextBox" Text="{Binding Path=RepeatAmount, Mode=TwoWay, StringFormat=N2}" TextAlignment="Right" ToolTip="Amount to add to each payment in the range. Use a negative amount to pay less" />
+                        <TextBox x:Name="RepeatAmountTextBox" Text="{Binding Path=RepeatAmount, Mode=TwoWay, StringFormat=N2}" TextAlignment="Right" ToolTip="Amount to add to each payment in the range. Use a negative amount to pay less, or 0 to remove the range's modifications" />
                     </StackPanel>
 
                     <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,6,0">
