@@ -13,7 +13,7 @@ namespace PaymentCalculator.Wpf;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private readonly IEventHandler<CalculateLoan.Request, CalculateLoan.Response> _calculateLoanHandler;
+    private readonly EventHandlerDecorator<CalculateLoan.Request, CalculateLoan.Response> _calculateLoanHandler;
 
     public MainWindow()
     {
@@ -54,7 +54,7 @@ public partial class MainWindow : Window
 
         var viewModel = (LoanViewModel)DataContext;
 
-        if (row.ModificationAmount > 0)
+        if (row.ModificationAmount != 0)
         {
             viewModel.PaymentModifications[row.PeriodNumber] = row.ModificationAmount;
         }
@@ -100,16 +100,16 @@ public partial class MainWindow : Window
         var viewModel = (LoanViewModel)DataContext;
 
         var interestSaved = 0m;
-        var periodsSaved = 0;
+        var hasModifications = response.Request.PaymentModifications.Count != 0;
 
-        if (response.Request.PaymentModifications.Count != 0)
+        // Savings only make sense once the loan is paid off. Missed payments can lower the interest paid by leaving a balance owed.
+        if (hasModifications && response.BalanceLeft <= 0)
         {
             var standardResult = await _calculateLoanHandler.Handle(GetRequestFromViewModel(viewModel, ignoreModifications: true));
 
             if (standardResult.IsSuccess)
             {
                 interestSaved = standardResult.Value.TotalInterestPaid - response.TotalInterestPaid;
-                periodsSaved = response.Schedule.Count(p => p.PrincipalPayment <= 0);
             }
         }
 
@@ -118,14 +118,16 @@ public partial class MainWindow : Window
         viewModel.TotalInterestPaid = response.TotalInterestPaid;
         viewModel.TotalEscrowPaid = response.TotalEscrowPaid;
         viewModel.TotalPaid = response.TotalPaid;
+        viewModel.BalanceLeft = response.BalanceLeft > 0 ? $"{response.BalanceLeft:c}" : string.Empty;
         viewModel.InterestSaved = interestSaved > 0 ? $"{interestSaved:c}" : string.Empty;
-        viewModel.PeriodsSaved = periodsSaved > 0 ? $"{periodsSaved}" : string.Empty;
+        viewModel.PeriodsSaved = hasModifications && response.PeriodsAfterPayoff > 0 ? $"{response.PeriodsAfterPayoff}" : string.Empty;
         viewModel.Schedule = response.Schedule
             .Select(p => new LoanScheduleRow
             {
                 PeriodNumber = p.PeriodNumber,
                 InterestPayment = p.InterestPayment,
                 PrincipalPayment = p.PrincipalPayment,
+                InterestCapitalized = p.InterestCapitalized,
                 BalanceLeft = p.BalanceLeft,
                 ModificationAmount = viewModel.PaymentModifications.GetValueOrDefault(p.PeriodNumber)
             })
@@ -136,6 +138,8 @@ public partial class MainWindow : Window
     {
         var request = GetRequestFromViewModel((LoanViewModel)DataContext);
 
+        // The callbacks update the view model, so they must run on the UI thread. VoidCore's Tee methods use ConfigureAwait(false),
+        // which is only safe because CalculateLoan.Handler is synchronous and its task is already complete. Marshal to the Dispatcher if it becomes async.
         await _calculateLoanHandler
             .Handle(request)
             .TeeOnFailureAsync(failures => ShowFailureMessages(failures))

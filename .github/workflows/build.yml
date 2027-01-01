@@ -12,6 +12,9 @@ on:
       - 'tests/**'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
+      # Analyzer and style rules can fail the build.
+      - '.globalconfig'
+      - '.editorconfig'
       - 'version.json'
       - '.config/**'
       - 'build/build.ps1'

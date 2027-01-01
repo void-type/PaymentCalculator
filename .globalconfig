@@ -1,0 +1,40 @@
+# Analyzer and code-quality rule severities for all projects.
+# Formatting and code style preferences live in .editorconfig.
+# AnalysisLevel and the analyzer packages are configured in src/Directory.Build.props.
+is_global = true
+
+# Code style rules enforced at build
+# IDE0005: Remove unnecessary usings
+dotnet_diagnostic.IDE0005.severity = warning
+# IDE0060: Remove unused parameter
+dotnet_diagnostic.IDE0060.severity = warning
+# IDE1006: Naming rule violations. The naming rules are in .editorconfig, and this makes them fail the build instead of only showing in the IDE
+dotnet_diagnostic.IDE1006.severity = warning
+
+# Async
+# The Model library is synchronous and the UI apps need to resume on their synchronization context (Blazor and WPF), so ConfigureAwait(false) isn't wanted.
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.RCS1090.severity = none
+# RCS1229: Use async/await when necessary (returning a Task from inside using/try is a bug)
+dotnet_diagnostic.RCS1229.severity = warning
+# CA2016: Forward the 'CancellationToken' parameter to methods
+dotnet_diagnostic.CA2016.severity = warning
+# MA0040: Use an overload with a CancellationToken
+dotnet_diagnostic.MA0040.severity = warning
+
+# Code metrics and dead-code analysis
+dotnet_diagnostic.CA1501.severity = warning
+dotnet_diagnostic.CA1502.severity = warning
+dotnet_diagnostic.CA1505.severity = warning
+dotnet_diagnostic.CA1506.severity = warning
+dotnet_diagnostic.CA1508.severity = warning
+
+# Rules we intentionally don't follow
+# CA1716: Identifiers should not match keywords (no VB consumers)
+dotnet_diagnostic.CA1716.severity = none
+# MA0006: Use string.Equals (== on strings is already ordinal)
+dotnet_diagnostic.MA0006.severity = none
+# MA0016: Prefer collection abstractions (request and view models use concrete collections)
+dotnet_diagnostic.MA0016.severity = none
+# MA0026: TODO comments (duplicates Sonar S1135, which build.ps1 tolerates)
+dotnet_diagnostic.MA0026.severity = none

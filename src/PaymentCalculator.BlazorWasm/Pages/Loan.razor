@@ -43,10 +43,10 @@
         </div>
 
         <div class="form-group">
-          <label for="AnnualInterestRate">Annual Interest Rate (%)</label>
+          <label for="AnnualInterestRate">Interest Rate (APR %)</label>
           <InputNumber id="AnnualInterestRate" @bind-Value="_inputModel.AnnualInterestRate"
                        @bind-Value:after="CalcAsync"
-                       DisplayName="Annual Interest Rate"
+                       DisplayName="Interest Rate (APR %)"
                        class="@GetInputCssForField("AnnualInterestRate")" />
         </div>
 
@@ -118,6 +118,12 @@
         </div>
 
         <div class="form-group">
+          <label for="BalanceLeft">Balance Left</label>
+          <InputText id="BalanceLeft" @bind-Value="_outputModel.BalanceLeft" class="form-control" readonly
+                     title="Still owed at the end of the loan, because some payments didn't cover the interest due" />
+        </div>
+
+        <div class="form-group">
           <label for="InterestSaved">Interest Saved</label>
           <InputText id="InterestSaved" @bind-Value="_outputModel.InterestSaved" class="form-control" readonly />
         </div>
@@ -144,6 +150,7 @@
           <th scope="col">#</th>
           <th scope="col">Interest Paid</th>
           <th scope="col">Principal Paid</th>
+          <th scope="col" title="Interest the payment didn't cover, added to the balance">Interest Capitalized</th>
           <th scope="col">Balance Left</th>
           <th scope="col">Payment Modification</th>
         </tr>
@@ -155,14 +162,15 @@
             <th scope="row">@period.PeriodNumber</th>
             <td>@period.InterestPayment</td>
             <td>@period.PrincipalPayment</td>
+            <td>@period.InterestCapitalized</td>
             <td>@period.BalanceLeft</td>
             <td>
               <input type="number"
                      step="0.01"
-                     value="@GetModificationForPeriod(period.PeriodNumber)"
-                     @onchange="@(async (ChangeEventArgs e) => await SetModificationForPeriod(period.PeriodNumber, decimal.TryParse(e.Value?.ToString(), out var val) ? val : 0m))"
+                     value="@GetModificationInputValue(period.PeriodNumber)"
+                     @onchange="@(async (ChangeEventArgs e) => await SetModificationFromInputAsync(period.PeriodNumber, e.Value?.ToString()))"
                      class="form-control form-control-sm"
-                     title="Enter amount that you want to add or remove to the payment for this period" />
+                     title="Amount to add to this period's payment. Use a negative amount to pay less, for example the negative payment for a missed payment" />
             </td>
           </tr>
         }

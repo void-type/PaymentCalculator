@@ -8,9 +8,14 @@ namespace PaymentCalculator.Model;
 public static class CalculateInvestment
 {
     /// <summary>
-    /// Builds an investment request from user-facing inputs. The InvestmentRequest constructor throws for lengths under one period, so those are reported as failures here.
+    /// Builds an investment request from user-facing inputs. The InvestmentRequest constructor throws for lengths under one period and for rates of -100% or less, so those are reported as failures here.
     /// </summary>
+    /// <param name="initialInvestment">The amount invested at the start.</param>
+    /// <param name="periodicContribution">The amount added each period.</param>
     /// <param name="annualReturnRate">The annual return as a fraction (0.06 for 6%).</param>
+    /// <param name="lengthUnit">Whether the length is in months or years.</param>
+    /// <param name="length">How long to invest, in the length unit.</param>
+    /// <param name="periodsPerYear">How many contributions a year. Ignored when the length is in months.</param>
     public static IResult<InvestmentRequest> CreateRequest(
         decimal initialInvestment,
         decimal periodicContribution,
@@ -24,6 +29,11 @@ public static class CalculateInvestment
             return Result.Fail<InvestmentRequest>(new Failure("Periods per Year must be greater than zero.", "PeriodsPerYear"));
         }
 
+        if (annualReturnRate <= -1)
+        {
+            return Result.Fail<InvestmentRequest>(new Failure("Annual Return Rate must be greater than -100%.", "AnnualReturnRate"));
+        }
+
         int numberOfPeriods;
         int ratePeriodsPerYear;
 
@@ -33,7 +43,7 @@ public static class CalculateInvestment
         }
         catch (OverflowException)
         {
-            return Result.Fail<InvestmentRequest>(new InvestmentOverflowFailure());
+            return Result.Fail<InvestmentRequest>(InvestmentOverflowFailure.TooManyPeriods());
         }
 
         if (numberOfPeriods < 1)
@@ -58,13 +68,18 @@ public static class CalculateInvestment
 
                 return Ok(response);
             }
+            catch (ArgumentOutOfRangeException)
+            {
+                // VoidCore throws this when the rate compounds past what a decimal can hold. CreateRequest already rejects rates of -100% or less.
+                return Fail(InvestmentOverflowFailure.RateTooHigh());
+            }
             catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
             {
-                return Fail(new InvestmentOverflowFailure());
+                return Fail(InvestmentOverflowFailure.TooLarge());
             }
-            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e.GetType() == typeof(OverflowException)))
+            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException or ArgumentOutOfRangeException))
             {
-                return Fail(new InvestmentOverflowFailure());
+                return Fail(InvestmentOverflowFailure.TooLarge());
             }
         }
     }

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-  [ValidateSet("All")]
+  [ValidateSet('All')]
   [string] $Target = 'All'
 )
 

@@ -266,3 +266,6 @@ __pycache__/
 
 # App
 app[Ss]ettings.*.json
+
+# Claude Code local settings
+.claude/settings.local.json

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using PaymentCalculator.Model;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using VoidCore.Finance;
 using VoidCore.Model.Events;
 using VoidCore.Model.Functional;
@@ -11,7 +12,7 @@ namespace PaymentCalculator.BlazorWasm.Pages;
 
 public partial class Loan : ComponentBase
 {
-    private static readonly Dictionary<string, int> _periodFrequencies = new()
+    private static readonly Dictionary<string, int> _periodFrequencies = new(StringComparer.Ordinal)
     {
         ["Monthly"] = 12,
         ["Quarterly"] = 4,
@@ -68,9 +69,9 @@ public partial class Loan : ComponentBase
     private async Task ShowOutput(CalculateLoan.Response response)
     {
         var interestSaved = 0m;
-        var periodsSaved = 0;
 
-        if (response.Request.PaymentModifications.Any())
+        // Savings only make sense once the loan is paid off. Missed payments can lower the interest paid by leaving a balance owed.
+        if (response.Request.PaymentModifications.Count != 0 && response.BalanceLeft <= 0)
         {
             var request = response.Request with
             {
@@ -83,7 +84,6 @@ public partial class Loan : ComponentBase
             {
                 var standardResponse = standardResponseResult.Value;
                 interestSaved = standardResponse.TotalInterestPaid - response.TotalInterestPaid;
-                periodsSaved = response.Schedule.Count(p => p.PrincipalPayment <= 0);
             }
         }
 
@@ -94,13 +94,15 @@ public partial class Loan : ComponentBase
             TotalInterestPaid = $"{response.TotalInterestPaid:c}",
             TotalEscrowPaid = $"{response.TotalEscrowPaid:c}",
             TotalPaid = $"{response.TotalPaid:c}",
+            BalanceLeft = response.BalanceLeft > 0 ? $"{response.BalanceLeft:c}" : string.Empty,
             InterestSaved = interestSaved > 0 ? $"{interestSaved:c}" : string.Empty,
-            PeriodsSaved = periodsSaved > 0 ? $"{periodsSaved}" : string.Empty,
+            PeriodsSaved = response.Request.PaymentModifications.Count != 0 && response.PeriodsAfterPayoff > 0 ? $"{response.PeriodsAfterPayoff}" : string.Empty,
             Schedule = response.Schedule
                 .Select(p => new AmortizationOutputPeriodViewModel(
                     p.PeriodNumber,
                     p.InterestPayment,
                     p.PrincipalPayment,
+                    p.InterestCapitalized,
                     p.BalanceLeft))
                 .ToList()
         };
@@ -133,9 +135,27 @@ public partial class Loan : ComponentBase
         }
     }
 
+    /// <summary>
+    /// Number inputs always use invariant text (a period for the decimal point), whatever the browser's language.
+    /// </summary>
+    private string GetModificationInputValue(string periodNumberStr)
+    {
+        return GetModificationForPeriod(periodNumberStr).ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Number inputs send invariant text, or an empty string when the box is cleared or holds something that isn't a number. Empty removes the modification.
+    /// </summary>
+    private async Task SetModificationFromInputAsync(string periodNumberStr, string? inputValue)
+    {
+        var amount = decimal.TryParse(inputValue, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+
+        await SetModificationForPeriod(periodNumberStr, amount);
+    }
+
     private decimal GetModificationForPeriod(string periodNumberStr)
     {
-        if (int.TryParse(periodNumberStr, out int periodNumber))
+        if (int.TryParse(periodNumberStr, NumberStyles.Integer, CultureInfo.CurrentCulture, out var periodNumber))
         {
             return _inputModel.PaymentModifications
                 .FirstOrDefault(x => x.PeriodNumber == periodNumber)?.ModificationAmount ?? 0m;
@@ -150,12 +170,12 @@ public partial class Loan : ComponentBase
             return;
         }
 
-        if (int.TryParse(periodNumberStr, out int periodNumber))
+        if (int.TryParse(periodNumberStr, NumberStyles.Integer, CultureInfo.CurrentCulture, out var periodNumber))
         {
             var existing = _inputModel.PaymentModifications.FirstOrDefault(x => x.PeriodNumber == periodNumber);
             if (existing != null)
             {
-                if (amount > 0)
+                if (amount != 0)
                 {
                     existing.ModificationAmount = amount;
                 }
@@ -164,7 +184,7 @@ public partial class Loan : ComponentBase
                     _inputModel.PaymentModifications.Remove(existing);
                 }
             }
-            else if (amount > 0)
+            else if (amount != 0)
             {
                 _inputModel.PaymentModifications.Add(new AmortizationInputPaymentModificationViewModel
                 {
@@ -181,7 +201,7 @@ public partial class Loan : ComponentBase
     {
         return string.Join(" ",
             "form-control",
-            (_validationFields.Contains(fieldName) ? "invalid" : null));
+            (_validationFields.Contains(fieldName, StringComparer.Ordinal) ? "invalid" : null));
     }
 
     private sealed class AmortizationInputViewModel
@@ -204,7 +224,7 @@ public partial class Loan : ComponentBase
         [Display(Name = "Periods per Year")]
         public int PeriodsPerYear { get; set; } = 12;
 
-        [Display(Name = "Annual Interest Rate")]
+        [Display(Name = "Interest Rate (APR %)")]
         public decimal AnnualInterestRate { get; set; }
 
         [Display(Name = "Payment Modifications")]
@@ -228,24 +248,18 @@ public partial class Loan : ComponentBase
         public string TotalInterestPaid { get; set; } = string.Empty;
         public string TotalEscrowPaid { get; set; } = string.Empty;
         public string TotalPaid { get; set; } = string.Empty;
+        public string BalanceLeft { get; set; } = string.Empty;
         public string InterestSaved { get; set; } = string.Empty;
         public string PeriodsSaved { get; set; } = string.Empty;
         public IReadOnlyList<AmortizationOutputPeriodViewModel> Schedule { get; set; } = new List<AmortizationOutputPeriodViewModel>();
     }
 
-    private sealed class AmortizationOutputPeriodViewModel
+    private sealed class AmortizationOutputPeriodViewModel(int periodNumber, decimal interestPayment, decimal principalPayment, decimal interestCapitalized, decimal balanceLeft)
     {
-        public AmortizationOutputPeriodViewModel(int periodNumber, decimal interestPayment, decimal principalPayment, decimal balanceLeft)
-        {
-            PeriodNumber = periodNumber.ToString();
-            InterestPayment = $"{interestPayment:c}";
-            PrincipalPayment = $"{principalPayment:c}";
-            BalanceLeft = $"{balanceLeft:c}";
-        }
-
-        public string PeriodNumber { get; }
-        public string InterestPayment { get; }
-        public string PrincipalPayment { get; }
-        public string BalanceLeft { get; }
+        public string PeriodNumber { get; } = periodNumber.ToString(CultureInfo.CurrentCulture);
+        public string InterestPayment { get; } = $"{interestPayment:c}";
+        public string PrincipalPayment { get; } = $"{principalPayment:c}";
+        public string InterestCapitalized { get; } = $"{interestCapitalized:c}";
+        public string BalanceLeft { get; } = $"{balanceLeft:c}";
     }
 }

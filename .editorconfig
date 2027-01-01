@@ -1,6 +1,7 @@
 # Schema: http://EditorConfig.org
-# Docs: https://docs.microsoft.com/en-us/visualstudio/ide/editorconfig-code-style-settings-reference
-# Adapted from: https://github.com/dotnet/efcore/blob/master/.editorconfig
+# Docs: https://learn.microsoft.com/dotnet/fundamentals/code-analysis/code-style-rule-options
+# Analyzer rule severities live in .globalconfig
+# Adapted from: https://github.com/dotnet/efcore/blob/main/.editorconfig
 
 # top-most EditorConfig file
 root = true
@@ -117,8 +118,9 @@ csharp_style_conditional_delegate_call = true:suggestion
 # File-scoped namespace declarations
 csharp_style_namespace_declarations = file_scoped:warning
 
-# Don't prefer primary constructors
-csharp_style_prefer_primary_constructors = false
+# Prefer primary constructors
+csharp_style_prefer_primary_constructors = true
+dotnet_diagnostic.IDE0290.severity = warning
 
 # Code block preferences
 csharp_prefer_braces = true:warning
@@ -178,22 +180,6 @@ csharp_space_between_square_brackets = false
 csharp_preserve_single_line_statements = true
 csharp_preserve_single_line_blocks = true
 
-# Analyzers
-# Remove unused usings
-dotnet_diagnostic.IDE0005.severity = warning
-dotnet_diagnostic.IDE0060.severity = warning
-
-# We prefer the opposite, to enforce the use of the async keyword
-dotnet_diagnostic.AsyncFixer01.severity = none
-
-# CA2016: Forward the 'CancellationToken' parameter to methods
-dotnet_diagnostic.CA2016.severity = warning
-
-# VSTHRD200: Use "Async" suffix for async methods
-dotnet_diagnostic.VSTHRD200.severity = none
-
-# VSTHRD003: Avoid awaiting foreign Tasks (only relevant for VS Extensions)
-dotnet_diagnostic.VSTHRD003.severity = none
 
 [*.{cs,vb}]
 
@@ -260,7 +246,7 @@ dotnet_naming_symbols.private_field_symbol.applicable_accessibilities = private
 
 dotnet_naming_rule.private_field_naming.symbols = private_field_symbol
 dotnet_naming_rule.private_field_naming.style = _camelCase
-dotnet_naming_rule.private_field_naming.severity = suggestion
+dotnet_naming_rule.private_field_naming.severity = warning
 
 # Parameters
 dotnet_naming_symbols.parameter_symbol.applicable_kinds = parameter

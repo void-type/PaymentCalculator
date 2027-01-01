@@ -1,0 +1,7 @@
+# Schema: http://EditorConfig.org
+# Docs: https://learn.microsoft.com/dotnet/fundamentals/code-analysis/code-style-rule-options
+
+[*.{cs,vb}]
+
+# Extracting constant arrays out methods makes tests harder to read and less contained
+dotnet_diagnostic.CA1861.severity = none

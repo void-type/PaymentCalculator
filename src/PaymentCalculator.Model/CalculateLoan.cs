@@ -11,11 +11,21 @@ public static class CalculateLoan
     {
         protected override IResult<Response> HandleSync(Request request)
         {
+            int numberOfPeriods;
+            int periodsPerYear;
+
+            try
+            {
+                (numberOfPeriods, periodsPerYear) = request.LengthUnit.ToPeriods(request.Length, request.PeriodsPerYear);
+            }
+            catch (OverflowException)
+            {
+                return Fail(LoanOverflowFailure.TooManyPeriods());
+            }
+
             try
             {
                 var totalPrincipal = request.AssetCost - request.DownPayment;
-
-                var (numberOfPeriods, periodsPerYear) = request.LengthUnit.ToPeriods(request.Length, request.PeriodsPerYear);
 
                 var ratePerPeriod = request.AnnualInterestRate == 0 ? 0 : request.AnnualInterestRate / periodsPerYear;
 
@@ -23,27 +33,62 @@ public static class CalculateLoan
 
                 var amortizationResponse = AmortizationCalculator.Calculate(amortizationRequest);
 
+                var periodsAfterPayoff = CountPeriodsAfterPayoff(totalPrincipal, amortizationResponse.Schedule);
+
+                // Escrow is collected with each payment, so it stops when the loan is paid off.
+                var totalEscrowPaid = request.EscrowPerPeriod * (numberOfPeriods - periodsAfterPayoff);
+
                 var response = new Response
                 {
                     TotalPrincipal = totalPrincipal,
                     PaymentPerPeriod = amortizationResponse.PaymentPerPeriod + request.EscrowPerPeriod,
                     TotalInterestPaid = amortizationResponse.TotalInterestPaid,
-                    TotalEscrowPaid = request.EscrowPerPeriod * numberOfPeriods,
-                    TotalPaid = request.AssetCost + amortizationResponse.TotalInterestPaid + (request.EscrowPerPeriod * numberOfPeriods),
+                    TotalEscrowPaid = totalEscrowPaid,
+                    // Only what was actually paid, so a balance left by reduced payments isn't counted.
+                    TotalPaid = request.DownPayment + amortizationResponse.TotalPaid + totalEscrowPaid,
+                    BalanceLeft = amortizationResponse.Schedule[^1].BalanceLeft,
+                    PeriodsAfterPayoff = periodsAfterPayoff,
                     Schedule = amortizationResponse.Schedule,
                     Request = request
                 };
 
                 return Ok(response);
             }
+            catch (ArgumentOutOfRangeException)
+            {
+                // VoidCore throws this when the rate compounds past what a decimal can hold. The validator already rejects rates of -100% or less.
+                return Fail(LoanOverflowFailure.RateTooHigh());
+            }
             catch (Exception ex) when (ex is OverflowException or OutOfMemoryException)
             {
-                return Fail(new LoanOverflowFailure());
+                return Fail(LoanOverflowFailure.TooLarge());
             }
-            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e.GetType() == typeof(OverflowException)))
+            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException or ArgumentOutOfRangeException))
             {
-                return Fail(new LoanOverflowFailure());
+                return Fail(LoanOverflowFailure.TooLarge());
             }
+        }
+
+        /// <summary>
+        /// Counts the periods left in the schedule after the balance reaches zero, which is how many payments extra payments saved.
+        /// A period with a missed payment isn't counted, because the balance hasn't been paid off yet.
+        /// </summary>
+        private static int CountPeriodsAfterPayoff(decimal totalPrincipal, IReadOnlyList<AmortizationPeriod> schedule)
+        {
+            if (totalPrincipal <= 0)
+            {
+                return 0;
+            }
+
+            for (var i = 0; i < schedule.Count; i++)
+            {
+                if (schedule[i].BalanceLeft <= 0)
+                {
+                    return schedule.Count - i - 1;
+                }
+            }
+
+            return 0;
         }
     }
 
@@ -66,6 +111,16 @@ public static class CalculateLoan
         public required decimal TotalInterestPaid { get; init; }
         public required decimal TotalEscrowPaid { get; init; }
         public required decimal TotalPaid { get; init; }
+
+        /// <summary>
+        /// The balance still owed after the last period. Only above zero when payments were reduced below the interest due.
+        /// </summary>
+        public required decimal BalanceLeft { get; init; }
+
+        /// <summary>
+        /// The number of periods in the schedule after the loan is paid off.
+        /// </summary>
+        public required int PeriodsAfterPayoff { get; init; }
         public required IReadOnlyList<AmortizationPeriod> Schedule { get; init; }
         public required Request Request { get; init; }
     }
@@ -79,6 +134,9 @@ public static class CalculateLoan
 
             CreateRule(r => new Failure("Down Payment must be less than or equal to the Asset Cost.", nameof(r.DownPayment)))
                 .InvalidWhen(r => r.DownPayment > r.AssetCost);
+
+            CreateRule(r => new Failure("Interest Rate must be greater than -100%.", nameof(r.AnnualInterestRate)))
+                .InvalidWhen(r => r.AnnualInterestRate <= -1);
 
             CreateRule(r => new Failure("Escrow per Period must be positive.", nameof(r.EscrowPerPeriod)))
                 .InvalidWhen(r => r.EscrowPerPeriod < 0);
