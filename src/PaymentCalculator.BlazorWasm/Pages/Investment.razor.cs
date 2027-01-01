@@ -28,16 +28,23 @@ public partial class Investment : ComponentBase
     private InvestmentOutputViewModel _outputModel = new();
     private IEnumerable<string> _validationMessages = [];
     private IEnumerable<string> _validationFields = [];
+    private bool _hasUnreadableInput;
 
     protected override void OnInitialized()
     {
-        _editContext = new EditContext(_inputModel);
         Clear();
     }
 
     private async Task CalcAsync()
     {
         ShowFailureMessages([]);
+
+        // A box that holds something other than a number keeps its last good value in the model, so don't show results for numbers the user can't see.
+        if (_editContext?.GetValidationMessages().Any() == true)
+        {
+            _outputModel = new InvestmentOutputViewModel();
+            return;
+        }
 
         var requestResult = CalculateInvestment.CreateRequest(
             _inputModel.InitialInvestment,
@@ -100,7 +107,36 @@ public partial class Investment : ComponentBase
         _validationMessages = [];
         _validationFields = [];
 
+        if (_editContext is not null)
+        {
+            _editContext.OnValidationStateChanged -= HandleValidationStateChanged;
+        }
+
+        _hasUnreadableInput = false;
         _editContext = new EditContext(_inputModel);
+        _editContext.OnValidationStateChanged += HandleValidationStateChanged;
+    }
+
+    /// <summary>
+    /// Recalculates once every box holds a number again. Typing back the value a box had before it was cleared doesn't change the model,
+    /// so the field's own recalculation doesn't run.
+    /// </summary>
+    private void HandleValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
+    {
+        var hasUnreadableInput = _editContext?.GetValidationMessages().Any() == true;
+        var becameReadable = _hasUnreadableInput && !hasUnreadableInput;
+        _hasUnreadableInput = hasUnreadableInput;
+
+        if (!becameReadable)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            await CalcAsync();
+            StateHasChanged();
+        });
     }
 
     private string GetContributionChangeInputValue(int periodNumber)
