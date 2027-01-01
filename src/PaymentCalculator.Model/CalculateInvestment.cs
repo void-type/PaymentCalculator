@@ -75,10 +75,6 @@ public static class CalculateInvestment
             {
                 return Fail(InvestmentOverflowFailure.TooLarge());
             }
-            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException))
-            {
-                return Fail(InvestmentOverflowFailure.TooLarge());
-            }
         }
     }
 

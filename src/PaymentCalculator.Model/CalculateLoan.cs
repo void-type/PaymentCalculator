@@ -63,10 +63,6 @@ public static class CalculateLoan
             {
                 return Fail(LoanOverflowFailure.TooLarge());
             }
-            catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OverflowException or ArgumentOutOfRangeException))
-            {
-                return Fail(LoanOverflowFailure.TooLarge());
-            }
         }
 
         /// <summary>
