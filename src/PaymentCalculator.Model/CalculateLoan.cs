@@ -31,7 +31,7 @@ public static class CalculateLoan
                     PaymentPerPeriod = amortizationResponse.PaymentPerPeriod + request.EscrowPerPeriod,
                     TotalInterestPaid = amortizationResponse.TotalInterestPaid,
                     TotalEscrowPaid = totalEscrowPaid,
-                    // What was actually paid. A missed or reduced payment that doesn't cover the interest leaves a balance, which isn't counted as paid.
+                    // Principal and interest actually paid, so a balance left by reduced payments isn't counted. Escrow covers the full term, even after an early payoff.
                     TotalPaid = request.DownPayment + amortizationResponse.TotalPaid + totalEscrowPaid,
                     BalanceLeft = amortizationResponse.Schedule[^1].BalanceLeft,
                     PeriodsAfterPayoff = CountPeriodsAfterPayoff(totalPrincipal, amortizationResponse.Schedule),
