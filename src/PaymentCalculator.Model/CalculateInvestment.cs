@@ -16,13 +16,15 @@ public static class CalculateInvestment
     /// <param name="lengthUnit">Whether the length is in months or years.</param>
     /// <param name="length">How long to invest, in the length unit.</param>
     /// <param name="periodsPerYear">How many contributions a year. Ignored when the length is in months.</param>
+    /// <param name="contributionModifications">Changes to the contribution for specific periods. A contribution below zero is a withdrawal, which stops at a zero balance.</param>
     public static IResult<InvestmentRequest> CreateRequest(
         decimal initialInvestment,
         decimal periodicContribution,
         decimal annualReturnRate,
         LengthUnit lengthUnit,
         int length,
-        int periodsPerYear)
+        int periodsPerYear,
+        IEnumerable<InvestmentContributionModification>? contributionModifications = null)
     {
         if (lengthUnit == LengthUnit.Years && periodsPerYear < 1)
         {
@@ -55,7 +57,8 @@ public static class CalculateInvestment
             initialInvestment,
             periodicContribution,
             numberOfPeriods,
-            annualReturnRate / ratePeriodsPerYear));
+            annualReturnRate / ratePeriodsPerYear,
+            contributionModifications));
     }
 
     public class Handler : EventHandlerSyncAbstract<InvestmentRequest, InvestmentResponse>
