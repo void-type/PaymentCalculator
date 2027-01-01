@@ -19,7 +19,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        SelectAllTextBoxBehavior.AddBehavior(AssetCostTextBox, DownPaymentTextBox, AnnualInterestRateTextBox, LengthTextBox, EscrowPerPeriodTextBox);
+        SelectAllTextBoxBehavior.AddBehavior(
+            AssetCostTextBox, DownPaymentTextBox, AnnualInterestRateTextBox, LengthTextBox, EscrowPerPeriodTextBox,
+            RepeatAmountTextBox, RepeatFirstPeriodTextBox, RepeatLastPeriodTextBox, RepeatEveryNPeriodsTextBox);
 
         _calculateLoanHandler = new CalculateLoan.Handler()
             .AddRequestValidator(new CalculateLoan.RequestValidator());
@@ -61,6 +63,45 @@ public partial class MainWindow : Window
         else
         {
             viewModel.PaymentModifications.Remove(row.PeriodNumber);
+        }
+
+        await CalcAsync();
+    }
+
+    private async void ApplyRepeatButton_Click(object sender, RoutedEventArgs e)
+    {
+        // A box that doesn't hold a number keeps its last good value in the view model, so stop instead of applying that.
+        if (Validation.GetHasError(RepeatAmountTextBox) || Validation.GetHasError(RepeatFirstPeriodTextBox)
+            || Validation.GetHasError(RepeatLastPeriodTextBox) || Validation.GetHasError(RepeatEveryNPeriodsTextBox))
+        {
+            MessageBox.Show("Enter numbers in the highlighted repeat boxes.");
+            return;
+        }
+
+        var viewModel = (LoanViewModel)DataContext;
+
+        var result = PaymentModificationRange.GetPeriods(
+            viewModel.RepeatFirstPeriod,
+            viewModel.RepeatLastPeriod,
+            viewModel.RepeatEveryNPeriods,
+            viewModel.Schedule.Count);
+
+        if (result.IsFailed)
+        {
+            ShowFailureMessages(result.Failures);
+            return;
+        }
+
+        foreach (var periodNumber in result.Value)
+        {
+            if (viewModel.RepeatAmount == 0)
+            {
+                viewModel.PaymentModifications.Remove(periodNumber);
+            }
+            else
+            {
+                viewModel.PaymentModifications[periodNumber] = viewModel.RepeatAmount;
+            }
         }
 
         await CalcAsync();

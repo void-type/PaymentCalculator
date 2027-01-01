@@ -28,6 +28,9 @@ public partial class Loan : ComponentBase
     private AmortizationOutputViewModel _outputModel = new();
     private IEnumerable<string> _validationMessages = [];
     private IEnumerable<string> _validationFields = [];
+    private RepeatModificationViewModel _repeatModel = new();
+    private IEnumerable<string> _repeatMessages = [];
+    private IEnumerable<string> _repeatFields = [];
 
     protected override void OnInitialized()
     {
@@ -50,7 +53,7 @@ public partial class Loan : ComponentBase
     private static CalculateLoan.Request ConvertToRequest(AmortizationInputViewModel inputModel, bool ignoreModifications = false)
     {
         var modifications = inputModel.PaymentModifications
-            .Select(m => new AmortizationPaymentModification(m.PeriodNumber, m.ModificationAmount))
+            .Select(m => new AmortizationPaymentModification(m.Key, m.Value))
             .ToList();
 
         return new CalculateLoan.Request
@@ -123,6 +126,9 @@ public partial class Loan : ComponentBase
         _outputModel = new AmortizationOutputViewModel();
         _validationMessages = [];
         _validationFields = [];
+        _repeatModel = new RepeatModificationViewModel();
+        _repeatMessages = [];
+        _repeatFields = [];
 
         _editContext = new EditContext(_inputModel);
     }
@@ -148,7 +154,7 @@ public partial class Loan : ComponentBase
     /// </summary>
     private async Task SetModificationFromInputAsync(string periodNumberStr, string? inputValue)
     {
-        var amount = decimal.TryParse(inputValue, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
+        var amount = decimal.TryParse(inputValue, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
 
         await SetModificationForPeriod(periodNumberStr, amount);
     }
@@ -157,44 +163,72 @@ public partial class Loan : ComponentBase
     {
         if (int.TryParse(periodNumberStr, NumberStyles.Integer, CultureInfo.CurrentCulture, out var periodNumber))
         {
-            return _inputModel.PaymentModifications
-                .FirstOrDefault(x => x.PeriodNumber == periodNumber)?.ModificationAmount ?? 0m;
+            return _inputModel.PaymentModifications.GetValueOrDefault(periodNumber);
         }
         return 0m;
     }
 
     private async Task SetModificationForPeriod(string periodNumberStr, decimal amount)
     {
-        if (!_outputModel.Schedule.Any())
+        if (_outputModel.Schedule.Count == 0)
         {
             return;
         }
 
         if (int.TryParse(periodNumberStr, NumberStyles.Integer, CultureInfo.CurrentCulture, out var periodNumber))
         {
-            var existing = _inputModel.PaymentModifications.FirstOrDefault(x => x.PeriodNumber == periodNumber);
-            if (existing != null)
-            {
-                if (amount != 0)
-                {
-                    existing.ModificationAmount = amount;
-                }
-                else
-                {
-                    _inputModel.PaymentModifications.Remove(existing);
-                }
-            }
-            else if (amount != 0)
-            {
-                _inputModel.PaymentModifications.Add(new AmortizationInputPaymentModificationViewModel
-                {
-                    PeriodNumber = periodNumber,
-                    ModificationAmount = amount
-                });
-            }
+            SetModification(periodNumber, amount);
         }
 
         await CalcAsync();
+    }
+
+    /// <summary>
+    /// Sets the modification for every period in the repeat range, then recalculates. An amount of 0 removes them.
+    /// </summary>
+    private async Task ApplyRepeatAsync()
+    {
+        var result = PaymentModificationRange.GetPeriods(
+            _repeatModel.FirstPeriod,
+            _repeatModel.LastPeriod,
+            _repeatModel.EveryNPeriods,
+            _outputModel.Schedule.Count);
+
+        _repeatMessages = result.Failures.Select(f => f.Message);
+        _repeatFields = result.Failures
+            .Select(f => f.UiHandle)
+            .Where(f => f is not null)
+            .Select(f => f!);
+
+        if (result.IsFailed)
+        {
+            return;
+        }
+
+        foreach (var periodNumber in result.Value)
+        {
+            SetModification(periodNumber, _repeatModel.Amount);
+        }
+
+        await CalcAsync();
+    }
+
+    private void SetModification(int periodNumber, decimal amount)
+    {
+        if (amount == 0)
+        {
+            _inputModel.PaymentModifications.Remove(periodNumber);
+            return;
+        }
+
+        _inputModel.PaymentModifications[periodNumber] = amount;
+    }
+
+    private string GetRepeatInputCssForField(string fieldName)
+    {
+        return string.Join(" ",
+            "form-control",
+            (_repeatFields.Contains(fieldName, StringComparer.Ordinal) ? "invalid" : null));
     }
 
     private string GetInputCssForField(string fieldName)
@@ -227,18 +261,29 @@ public partial class Loan : ComponentBase
         [Display(Name = "Interest Rate (APR %)")]
         public decimal AnnualInterestRate { get; set; }
 
+        /// <summary>
+        /// Amounts to add to the payment, by period number. Negative amounts pay less.
+        /// </summary>
         [Display(Name = "Payment Modifications")]
-        public List<AmortizationInputPaymentModificationViewModel> PaymentModifications { get; set; } = [];
+        public Dictionary<int, decimal> PaymentModifications { get; set; } = [];
     }
 
-    private sealed class AmortizationInputPaymentModificationViewModel
+    private sealed class RepeatModificationViewModel
     {
-        [Display(Name = "Period Number")]
-        [Range(1, int.MaxValue, ErrorMessage = "{0} must be at least 1.")]
-        public int PeriodNumber { get; set; }
+        [Display(Name = "Amount")]
+        public decimal Amount { get; set; }
 
-        [Display(Name = "Modification Amount")]
-        public decimal ModificationAmount { get; set; }
+        [Display(Name = "First Period")]
+        public int FirstPeriod { get; set; } = 1;
+
+        /// <summary>
+        /// Blank for the end of the loan.
+        /// </summary>
+        [Display(Name = "Last Period")]
+        public int? LastPeriod { get; set; }
+
+        [Display(Name = "Every")]
+        public int EveryNPeriods { get; set; } = 1;
     }
 
     private sealed class AmortizationOutputViewModel
@@ -251,7 +296,7 @@ public partial class Loan : ComponentBase
         public string BalanceLeft { get; set; } = string.Empty;
         public string InterestSaved { get; set; } = string.Empty;
         public string PeriodsSaved { get; set; } = string.Empty;
-        public IReadOnlyList<AmortizationOutputPeriodViewModel> Schedule { get; set; } = new List<AmortizationOutputPeriodViewModel>();
+        public List<AmortizationOutputPeriodViewModel> Schedule { get; set; } = [];
     }
 
     private sealed class AmortizationOutputPeriodViewModel(int periodNumber, decimal interestPayment, decimal principalPayment, decimal interestCapitalized, decimal balanceLeft)
