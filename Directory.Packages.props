@@ -13,8 +13,8 @@
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.1.1" />
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
-    <PackageVersion Include="VoidCore.Finance" Version="18.1.2-g3676137fcf" />
-    <PackageVersion Include="VoidCore.Model" Version="18.0.31" />
+    <PackageVersion Include="VoidCore.Finance" Version="18.1.1" />
+    <PackageVersion Include="VoidCore.Model" Version="18.1.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
