@@ -3,17 +3,17 @@
 namespace PaymentCalculator.Model;
 
 /// <summary>
-/// Picks the periods a repeated payment modification applies to, such as an extra payment every month for a year or every year until the end of the loan.
+/// Picks the periods a repeated modification applies to, such as an extra payment every month for a year or a deposit every year until the end.
 /// </summary>
-public static class PaymentModificationRange
+public static class PeriodRange
 {
     /// <summary>
     /// Gets the period numbers from the first period to the last, stepping by the given number of periods.
     /// </summary>
     /// <param name="firstPeriod">The first period to modify, counted from 1.</param>
-    /// <param name="lastPeriod">The last period to modify, or null for the end of the loan. A period past the end of the loan stops at the end.</param>
+    /// <param name="lastPeriod">The last period to modify, or null for the last period. A period past the end stops at the end.</param>
     /// <param name="everyNPeriods">How many periods apart the modifications are. 1 is every period, 12 is once a year for monthly payments.</param>
-    /// <param name="numberOfPeriods">The number of periods in the loan.</param>
+    /// <param name="numberOfPeriods">The number of periods in the schedule.</param>
     public static IResult<IReadOnlyList<int>> GetPeriods(int firstPeriod, int? lastPeriod, int everyNPeriods, int numberOfPeriods)
     {
         if (firstPeriod < 1)
@@ -23,7 +23,7 @@ public static class PaymentModificationRange
 
         if (firstPeriod > numberOfPeriods)
         {
-            return Result.Fail<IReadOnlyList<int>>(new Failure($"First Period must be within the loan's {numberOfPeriods:n0} periods.", "RepeatFirstPeriod"));
+            return Result.Fail<IReadOnlyList<int>>(new Failure($"First Period must be within the schedule's {numberOfPeriods:n0} periods.", "RepeatFirstPeriod"));
         }
 
         if (lastPeriod < firstPeriod)
