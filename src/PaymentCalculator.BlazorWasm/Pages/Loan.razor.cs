@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
+using PaymentCalculator.BlazorWasm.Shared;
 using PaymentCalculator.Model;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
@@ -28,9 +29,6 @@ public partial class Loan : ComponentBase
     private AmortizationOutputViewModel _outputModel = new();
     private IEnumerable<string> _validationMessages = [];
     private IEnumerable<string> _validationFields = [];
-    private RepeatModificationViewModel _repeatModel = new();
-    private IEnumerable<string> _repeatMessages = [];
-    private IEnumerable<string> _repeatFields = [];
 
     protected override void OnInitialized()
     {
@@ -126,9 +124,6 @@ public partial class Loan : ComponentBase
         _outputModel = new AmortizationOutputViewModel();
         _validationMessages = [];
         _validationFields = [];
-        _repeatModel = new RepeatModificationViewModel();
-        _repeatMessages = [];
-        _repeatFields = [];
 
         _editContext = new EditContext(_inputModel);
     }
@@ -141,22 +136,17 @@ public partial class Loan : ComponentBase
         }
     }
 
-    /// <summary>
-    /// Number inputs always use invariant text (a period for the decimal point), whatever the browser's language.
-    /// </summary>
     private string GetModificationInputValue(string periodNumberStr)
     {
-        return GetModificationForPeriod(periodNumberStr).ToString(CultureInfo.InvariantCulture);
+        return NumberInput.Format(GetModificationForPeriod(periodNumberStr));
     }
 
     /// <summary>
-    /// Number inputs send invariant text, or an empty string when the box is cleared or holds something that isn't a number. Empty removes the modification.
+    /// A cleared box removes the modification.
     /// </summary>
     private async Task SetModificationFromInputAsync(string periodNumberStr, string? inputValue)
     {
-        var amount = decimal.TryParse(inputValue, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
-
-        await SetModificationForPeriod(periodNumberStr, amount);
+        await SetModificationForPeriod(periodNumberStr, NumberInput.ParseOrZero(inputValue));
     }
 
     private decimal GetModificationForPeriod(string periodNumberStr)
@@ -186,28 +176,11 @@ public partial class Loan : ComponentBase
     /// <summary>
     /// Sets the modification for every period in the repeat range, then recalculates. An amount of 0 removes them.
     /// </summary>
-    private async Task ApplyRepeatAsync()
+    private async Task ApplyRepeatAsync(RepeatModification repeat)
     {
-        var result = PaymentModificationRange.GetPeriods(
-            _repeatModel.FirstPeriod,
-            _repeatModel.LastPeriod,
-            _repeatModel.EveryNPeriods,
-            _outputModel.Schedule.Count);
-
-        _repeatMessages = result.Failures.Select(f => f.Message);
-        _repeatFields = result.Failures
-            .Select(f => f.UiHandle)
-            .Where(f => f is not null)
-            .Select(f => f!);
-
-        if (result.IsFailed)
+        foreach (var periodNumber in repeat.PeriodNumbers)
         {
-            return;
-        }
-
-        foreach (var periodNumber in result.Value)
-        {
-            SetModification(periodNumber, _repeatModel.Amount);
+            SetModification(periodNumber, repeat.Amount);
         }
 
         await CalcAsync();
@@ -222,13 +195,6 @@ public partial class Loan : ComponentBase
         }
 
         _inputModel.PaymentModifications[periodNumber] = amount;
-    }
-
-    private string GetRepeatInputCssForField(string fieldName)
-    {
-        return string.Join(" ",
-            "form-control",
-            (_repeatFields.Contains(fieldName, StringComparer.Ordinal) ? "invalid" : null));
     }
 
     private string GetInputCssForField(string fieldName)
@@ -266,24 +232,6 @@ public partial class Loan : ComponentBase
         /// </summary>
         [Display(Name = "Payment Modifications")]
         public Dictionary<int, decimal> PaymentModifications { get; set; } = [];
-    }
-
-    private sealed class RepeatModificationViewModel
-    {
-        [Display(Name = "Amount")]
-        public decimal Amount { get; set; }
-
-        [Display(Name = "First Period")]
-        public int FirstPeriod { get; set; } = 1;
-
-        /// <summary>
-        /// Blank for the end of the loan.
-        /// </summary>
-        [Display(Name = "Last Period")]
-        public int? LastPeriod { get; set; }
-
-        [Display(Name = "Every")]
-        public int EveryNPeriods { get; set; } = 1;
     }
 
     private sealed class AmortizationOutputViewModel

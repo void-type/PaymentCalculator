@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
+using PaymentCalculator.BlazorWasm.Shared;
 using PaymentCalculator.Model;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
@@ -45,7 +46,8 @@ public partial class Investment : ComponentBase
             _inputModel.AnnualReturnRate / 100,
             _inputModel.LengthUnit,
             _inputModel.Length,
-            _inputModel.PeriodsPerYear);
+            _inputModel.PeriodsPerYear,
+            _inputModel.ContributionModifications.Select(m => new InvestmentContributionModification(m.Key, m.Value)));
 
         if (requestResult.IsFailed)
         {
@@ -68,6 +70,7 @@ public partial class Investment : ComponentBase
             TotalInterestEarned = $"{response.TotalInterestEarned:c}",
             Schedule = response.Schedule
                 .Select(p => new InvestmentOutputPeriodViewModel(
+                    p.PeriodNumber,
                     p.PeriodNumber.ToString(CultureInfo.CurrentCulture),
                     $"{p.Contribution:c}",
                     $"{p.InterestEarned:c}",
@@ -109,6 +112,45 @@ public partial class Investment : ComponentBase
         }
     }
 
+    private string GetContributionChangeInputValue(int periodNumber)
+    {
+        return NumberInput.Format(_inputModel.ContributionModifications.GetValueOrDefault(periodNumber));
+    }
+
+    /// <summary>
+    /// A cleared box removes the change.
+    /// </summary>
+    private async Task SetContributionChangeFromInputAsync(int periodNumber, string? inputValue)
+    {
+        SetContributionChange(periodNumber, NumberInput.ParseOrZero(inputValue));
+
+        await CalcAsync();
+    }
+
+    /// <summary>
+    /// Sets the contribution change for every period in the repeat range, then recalculates. An amount of 0 removes them.
+    /// </summary>
+    private async Task ApplyRepeatAsync(RepeatModification repeat)
+    {
+        foreach (var periodNumber in repeat.PeriodNumbers)
+        {
+            SetContributionChange(periodNumber, repeat.Amount);
+        }
+
+        await CalcAsync();
+    }
+
+    private void SetContributionChange(int periodNumber, decimal amount)
+    {
+        if (amount == 0)
+        {
+            _inputModel.ContributionModifications.Remove(periodNumber);
+            return;
+        }
+
+        _inputModel.ContributionModifications[periodNumber] = amount;
+    }
+
     private string GetInputCssForField(string fieldName)
     {
         return string.Join(" ",
@@ -135,6 +177,12 @@ public partial class Investment : ComponentBase
 
         [Display(Name = "Contribution Frequency")]
         public int PeriodsPerYear { get; set; } = 12;
+
+        /// <summary>
+        /// Amounts to add to the contribution, by period number. A contribution below zero is a withdrawal.
+        /// </summary>
+        [Display(Name = "Contribution Changes")]
+        public Dictionary<int, decimal> ContributionModifications { get; set; } = [];
     }
 
     private sealed class InvestmentOutputViewModel
@@ -142,11 +190,12 @@ public partial class Investment : ComponentBase
         public string FinalValue { get; set; } = string.Empty;
         public string TotalContributions { get; set; } = string.Empty;
         public string TotalInterestEarned { get; set; } = string.Empty;
-        public IReadOnlyList<InvestmentOutputPeriodViewModel> Schedule { get; set; } = new List<InvestmentOutputPeriodViewModel>();
+        public List<InvestmentOutputPeriodViewModel> Schedule { get; set; } = [];
     }
 
-    private sealed class InvestmentOutputPeriodViewModel(string periodNumber, string contribution, string interestEarned, string periodEndBalance)
+    private sealed class InvestmentOutputPeriodViewModel(int number, string periodNumber, string contribution, string interestEarned, string periodEndBalance)
     {
+        public int Number { get; } = number;
         public string PeriodNumber { get; } = periodNumber;
         public string Contribution { get; } = contribution;
         public string InterestEarned { get; } = interestEarned;

@@ -80,7 +80,7 @@ public partial class MainWindow : Window
 
         var viewModel = (LoanViewModel)DataContext;
 
-        var result = PaymentModificationRange.GetPeriods(
+        var result = PeriodRange.GetPeriods(
             viewModel.RepeatFirstPeriod,
             viewModel.RepeatLastPeriod,
             viewModel.RepeatEveryNPeriods,

@@ -1,4 +1,5 @@
 ﻿using PaymentCalculator.Model;
+using VoidCore.Finance;
 using Xunit;
 
 namespace PaymentCalculator.Test;
@@ -79,5 +80,32 @@ public class CalculateInvestmentTests
         var result = await handler.Handle(request);
 
         Assert.Equal(18207.33m, decimal.Round(result.Value.FinalValue, 2));
+    }
+
+    [Fact]
+    public void ContributionChangesReachTheRequest()
+    {
+        var result = CalculateInvestment.CreateRequest(1000m, 100m, 0.06m, LengthUnit.Months, 12, 12,
+            [new InvestmentContributionModification(6, 500m)]);
+
+        Assert.True(result.IsSuccess);
+        var modification = Assert.Single(result.Value.ContributionModifications);
+        Assert.Equal(6, modification.PeriodNumber);
+        Assert.Equal(500m, modification.ModificationAmount);
+    }
+
+    [Fact]
+    public async Task WithdrawalStopsAtAZeroBalance()
+    {
+        var request = CalculateInvestment.CreateRequest(1000m, 0m, 0m, LengthUnit.Months, 3, 12,
+            [new InvestmentContributionModification(2, -5000m)]).Value;
+        var handler = new CalculateInvestment.Handler().AddRequestValidator(new CalculateInvestment.RequestValidator());
+
+        var result = await handler.Handle(request);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(-1000m, result.Value.Schedule[1].Contribution);
+        Assert.Equal(0m, result.Value.FinalValue);
+        Assert.Equal(-1000m, result.Value.TotalContributions);
     }
 }

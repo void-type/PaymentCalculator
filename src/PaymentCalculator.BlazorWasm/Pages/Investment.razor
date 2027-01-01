@@ -91,9 +91,9 @@
         </div>
 
         <div class="form-group">
-          <label for="TotalContributions">Total Contributions</label>
+          <label for="TotalContributions">Net Contributions</label>
           <InputText id="TotalContributions" @bind-Value="_outputModel.TotalContributions" class="form-control"
-                     readonly />
+                     readonly title="Contributions minus withdrawals, not counting the initial investment" />
         </div>
 
         <div class="form-group">
@@ -112,6 +112,9 @@
 
   @if (_outputModel.Schedule.Any())
   {
+    <RepeatModificationForm Title="Repeat a Contribution Change" NumberOfPeriods="@_outputModel.Schedule.Count" OnApply="@ApplyRepeatAsync"
+                            AmountTitle="Amount to add to each contribution in the range. A contribution below zero is a withdrawal. Use 0 to remove the range's changes" />
+
     <table class="table table-sm mt-4">
       <thead>
         <tr>
@@ -119,6 +122,7 @@
           <th scope="col">Contribution</th>
           <th scope="col">Interest Earned</th>
           <th scope="col">Period End Balance</th>
+          <th scope="col">Contribution Change</th>
         </tr>
       </thead>
       <tbody>
@@ -129,6 +133,14 @@
             <td>@period.Contribution</td>
             <td>@period.InterestEarned</td>
             <td>@period.PeriodEndBalance</td>
+            <td>
+              <input type="number"
+                     step="0.01"
+                     value="@GetContributionChangeInputValue(period.Number)"
+                     @onchange="@(async (ChangeEventArgs e) => await SetContributionChangeFromInputAsync(period.Number, e.Value?.ToString()))"
+                     class="form-control form-control-sm"
+                     title="Amount to add to this period's contribution. A contribution below zero is a withdrawal, which stops at a zero balance" />
+            </td>
           </tr>
         }
       </tbody>

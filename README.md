@@ -22,6 +22,7 @@ Releases prior to 2.0 were built with .NET Framework 4.6.1 and should run on Win
 * See loan metrics like total interest paid and total paid over the lifetime of the loan.
 * Add to or reduce any payment. A payment that doesn't cover the interest due adds the unpaid interest to the balance (capitalized interest), and any balance still owed at the end is shown.
 * Repeat a payment modification over a range of periods, such as an extra payment every month for a year or once a year to the end of the loan.
+* Project an investment's growth, and change any period's contribution, including withdrawals, one at a time or over a range of periods (web version).
 
 This project uses the [VoidCore.Finance](https://github.com/void-type/VoidCore) library.
 
