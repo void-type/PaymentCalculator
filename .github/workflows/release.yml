@@ -1,6 +1,6 @@
 name: Release
 
-# Run manually from main to build, tag, and create a GitHub release.
+# Run manually from main to build, tag, create a GitHub release, and deploy the site to GitHub Pages.
 on:
   workflow_dispatch:
 
@@ -17,7 +17,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/build.yml
 
-  # The site is deployed from a local build, so a release is only a tag and notes. GitHub adds the source archives.
+  # A release is a tag and notes. GitHub adds the source archives.
   release:
     name: Release v${{ needs.build.outputs.version }}
     needs: build
@@ -44,3 +44,52 @@ jobs:
               --title "v$VERSION" \
               --notes-file release-notes/release-notes.md
           fi
+
+  # Commits the built site to the payment-calculator folder of the void-type.github.io repo, which GitHub Pages serves.
+  # Pushes with the PAGES_DEPLOY_KEY secret: the private half of a deploy key with write access to that repo.
+  deploy:
+    name: Deploy v${{ needs.build.outputs.version }} to GitHub Pages
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      SITE_FOLDER: pages/payment-calculator
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: blazorWasm
+          path: blazorWasm
+
+      # Only the Pages version of index.html is needed from this repo.
+      - uses: actions/checkout@v5
+        with:
+          path: source
+          sparse-checkout: build/pages
+
+      - uses: actions/checkout@v5
+        with:
+          repository: void-type/void-type.github.io
+          ref: master
+          path: pages
+          ssh-key: ${{ secrets.PAGES_DEPLOY_KEY }}
+
+      # Mirror the build into the site folder, deleting files the build no longer has.
+      # The build's index.html is replaced by the Pages version, which has the site's base path, nav bar, and deep link fallback.
+      - name: Copy site
+        run: |
+          rsync --archive --delete --exclude 'index.html*' blazorWasm/wwwroot/ "$SITE_FOLDER/"
+          cp source/build/pages/index.html "$SITE_FOLDER/index.html"
+
+      - name: Commit and push
+        working-directory: pages
+        run: |
+          git add --all payment-calculator
+          if git diff --cached --quiet; then
+            echo "The site is already up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --message "Update payment calculator to v$VERSION" \
+            --message "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+          git push origin master

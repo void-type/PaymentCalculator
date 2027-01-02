@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!--
+  The GitHub Pages version of src/PaymentCalculator.BlazorWasm/wwwroot/index.html.
+  The Release workflow deploys this file in place of the built one. It adds the site's base path, nav bar, and deep link fallback.
+  Keep the rest in step with that file.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
+    <title>Payment Calculator | void-type</title>
+    <base href="/payment-calculator/" />
+    <script>
+      // Restore the deep link path saved by the root 404.html (GitHub Pages SPA fallback).
+      (function () {
+        var l = window.location;
+        var params = new URLSearchParams(l.search);
+        var redirect = params.get("redirect");
+        if (redirect === null) {
+          return;
+        }
+        params.delete("redirect");
+        var query = params.toString();
+        window.history.replaceState(
+          null,
+          "",
+          "/payment-calculator/" +
+            redirect.replace(/^\/+/, "") +
+            (query ? "?" + query : "") +
+            l.hash
+        );
+      })();
+    </script>
+    <script src="js/theme.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
+      integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
+      crossorigin="anonymous"
+    />
+    <link href="css/app.css" rel="stylesheet" />
+
+    <link rel="stylesheet" href="/site.css" />
+  </head>
+
+  <body>
+    <nav class="vt-navbar">
+      <a href="/" class="vt-brand">
+        <img
+          src="https://avatars1.githubusercontent.com/u/3291875?s=88&v=4"
+          width="40"
+          height="40"
+          alt="void-type"
+      /></a>
+
+      <a href="/payment-calculator">Payment Calculator</a>
+      <a href="/flappy-bird-blazor">Flappy Bird Blazor</a>
+      <a href="https://github.com/void-type" class="pull-right">
+        <svg
+          class="vt-github-logo"
+          height="32"
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          width="32"
+        >
+          <path
+            d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+          ></path>
+        </svg>
+      </a>
+    </nav>
+
+    <div id="app">
+      <p style="margin: 2em auto">Loading...</p>
+    </div>
+
+    <div id="blazor-error-ui">
+      An unhandled error has occurred.
+      <a href="" class="reload">Reload</a>
+      <a class="dismiss">🗙</a>
+    </div>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+      crossorigin="anonymous"
+    ></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+  </body>
+</html>
