@@ -37,8 +37,7 @@ permissions:
 
 jobs:
   build-and-test:
-    # The WPF app only builds on Windows.
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -97,18 +96,4 @@ jobs:
         with:
           name: blazorWasm
           path: artifacts/dist/release/blazorWasm
-          retention-days: 14
-
-      - name: Upload WPF portable
-        uses: actions/upload-artifact@v4
-        with:
-          name: wpf-portable
-          path: artifacts/dist/release/portable
-          retention-days: 14
-
-      - name: Upload WPF framework-dependent
-        uses: actions/upload-artifact@v4
-        with:
-          name: wpf-framework
-          path: artifacts/dist/release/framework
           retention-days: 14

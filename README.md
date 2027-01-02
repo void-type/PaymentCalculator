@@ -4,17 +4,11 @@
 [![ReleaseVersion](https://img.shields.io/github/release/void-type/PaymentCalculator.svg)](https://github.com/void-type/PaymentCalculator/releases)
 [![Build Status](https://github.com/void-type/PaymentCalculator/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/void-type/PaymentCalculator/actions/workflows/build.yml)
 
-Payment Calculator is a loan amortization calculator made with .NET.
+Payment Calculator is a loan amortization and investment calculator made with C# .Net and Blazor.
 
-Payment Calculator runs on Windows or WebAssembly. You can try the WebAssembly version [here](https://void-type.net/payment_calculator).
+Payment Calculator runs in your browser with WebAssembly. Try it [here](https://void-type.net/payment_calculator).
 
-Releases 3.0+ moved to .NET 5+ and will require the runtime for the framework version. This release also builds for WebAssembly.
-
-Releases 2.2 have a portable version that is larger, but only requires the single exe file run. The framework version requires the [.NET Core 3.1 runtime](https://dotnet.microsoft.com/download/dotnet-core/3.1) to be installed.
-
-Releases 2.0 and 2.1 require the [.NET Core 3.0 runtime](https://dotnet.microsoft.com/download/dotnet-core/3.0) to be installed.
-
-Releases prior to 2.0 were built with .NET Framework 4.6.1 and should run on Windows 7 and later without any extra installs.
+Release 7.0 removed the Windows desktop (WPF) app. The last release with a desktop download is [v5.1.11](https://github.com/void-type/PaymentCalculator/releases/tag/v5.1.11).
 
 ## Features
 
@@ -22,7 +16,7 @@ Releases prior to 2.0 were built with .NET Framework 4.6.1 and should run on Win
 * See loan metrics like total interest paid and total paid over the lifetime of the loan.
 * Add to or reduce any payment. A payment that doesn't cover the interest due adds the unpaid interest to the balance (capitalized interest), and any balance still owed at the end is shown.
 * Repeat a payment modification over a range of periods, such as an extra payment every month for a year or once a year to the end of the loan.
-* Project an investment's growth, and change any period's contribution, including withdrawals, one at a time or over a range of periods (web version).
+* Project an investment's growth, and change any period's contribution, including withdrawals, one at a time or over a range of periods.
 
 This project uses the [VoidCore.Finance](https://github.com/void-type/VoidCore) library.
 
@@ -38,7 +32,7 @@ I can't guarantee it will be bug-free, but there are some unit tests for common 
 
 ## Developers
 
-To work on Payment Calculator, you will need the [.NET SDK](https://dotnet.microsoft.com/download). The WPF app only builds on Windows.
+To work on Payment Calculator, you will need the [.NET SDK](https://dotnet.microsoft.com/download).
 
 See the /build folder for scripts used to test and build this project.
 
