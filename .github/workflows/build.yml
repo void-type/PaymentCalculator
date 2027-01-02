@@ -74,7 +74,7 @@ jobs:
           if (Test-Path $summary) { Get-Content $summary | Add-Content $env:GITHUB_STEP_SUMMARY }
 
       - name: Upload release notes
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: artifacts/release-notes.md
@@ -83,7 +83,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: |
@@ -92,7 +92,7 @@ jobs:
           retention-days: 14
 
       - name: Upload Blazor WebAssembly site
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blazorWasm
           path: artifacts/dist/release/blazorWasm
