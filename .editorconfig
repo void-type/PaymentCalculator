@@ -273,8 +273,8 @@ trim_trailing_whitespace = true
 insert_final_newline = true
 max_line_length = 100
 
-# XML and XAML for WPF
-[**.{xaml,xml}]
+# XML files
+[**.xml]
 indent_size = 4
 charset = utf-8-bom
 insert_final_newline = true
