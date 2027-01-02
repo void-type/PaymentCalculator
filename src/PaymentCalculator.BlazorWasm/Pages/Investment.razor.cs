@@ -178,10 +178,10 @@ public partial class Investment : ComponentBase
         _inputModel.ContributionModifications[periodNumber] = amount;
     }
 
-    private string GetInputCssForField(string fieldName)
+    private string GetInputCssForField(string fieldName, string baseCssClass = "form-control")
     {
         return string.Join(" ",
-            "form-control",
+            baseCssClass,
             (_validationFields.Contains(fieldName, StringComparer.Ordinal) ? "invalid" : null));
     }
 

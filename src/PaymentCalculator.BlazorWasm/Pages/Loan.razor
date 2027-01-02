@@ -26,43 +26,43 @@
       </div>
     }
 
-    <div class="form-row">
+    <div class="row gx-3">
 
       <div class="col-md-6">
-        <div class="form-group">
-          <label for="AssetCost">Asset Cost</label>
+        <div class="mb-3">
+          <label class="form-label" for="AssetCost">Asset Cost</label>
           <InputNumber id="AssetCost" @bind-Value="_inputModel.AssetCost" @bind-Value:after="CalcAsync"
                        DisplayName="Asset Cost"
                        class="@GetInputCssForField("AssetCost")" />
         </div>
 
-        <div class="form-group">
-          <label for="DownPayment">Down Payment</label>
+        <div class="mb-3">
+          <label class="form-label" for="DownPayment">Down Payment</label>
           <InputNumber id="DownPayment" @bind-Value="_inputModel.DownPayment" @bind-Value:after="CalcAsync"
                        DisplayName="Down Payment"
                        class="@GetInputCssForField("DownPayment")" />
         </div>
 
-        <div class="form-group">
-          <label for="AnnualInterestRate">Interest Rate (APR %)</label>
+        <div class="mb-3">
+          <label class="form-label" for="AnnualInterestRate">Interest Rate (APR %)</label>
           <InputNumber id="AnnualInterestRate" @bind-Value="_inputModel.AnnualInterestRate"
                        @bind-Value:after="CalcAsync"
                        DisplayName="Interest Rate (APR %)"
                        class="@GetInputCssForField("AnnualInterestRate")" />
         </div>
 
-        <div class="form-group">
-          <label for="LengthUnit">Length Unit</label>
+        <div class="mb-3">
+          <label class="form-label" for="LengthUnit">Length Unit</label>
           <InputSelect id="LengthUnit" @bind-Value="_inputModel.LengthUnit" @bind-Value:after="CalcAsync"
                        DisplayName="Length Unit"
-                       class="@GetInputCssForField("LengthUnit")">
+                       class="@GetInputCssForField("LengthUnit", "form-select")">
             <option value="Years">Years</option>
             <option value="Months">Months</option>
           </InputSelect>
         </div>
 
-        <div class="form-group">
-          <label for="Length">@(_inputModel.LengthUnit == LengthUnit.Years ? "Years" : "Months")</label>
+        <div class="mb-3">
+          <label class="form-label" for="Length">@(_inputModel.LengthUnit == LengthUnit.Years ? "Years" : "Months")</label>
           <InputNumber id="Length" @bind-Value="_inputModel.Length" @bind-Value:after="CalcAsync"
                        DisplayName="Length"
                        class="@GetInputCssForField("Length")" />
@@ -70,11 +70,11 @@
 
         @if (_inputModel.LengthUnit == LengthUnit.Years)
         {
-          <div class="form-group">
-            <label for="PeriodsPerYear">Period Frequency</label>
+          <div class="mb-3">
+            <label class="form-label" for="PeriodsPerYear">Period Frequency</label>
             <InputSelect id="PeriodsPerYear" @bind-Value="_inputModel.PeriodsPerYear" @bind-Value:after="CalcAsync"
                          DisplayName="Periods per Year"
-                         class="@GetInputCssForField("PeriodsPerYear")">
+                         class="@GetInputCssForField("PeriodsPerYear", "form-select")">
               @foreach (var freq in _periodFrequencies)
               {
                 <option value="@freq.Value">@freq.Key</option>
@@ -83,8 +83,8 @@
           </div>
         }
 
-        <div class="form-group">
-          <label for="EscrowPerPeriod">Escrow Payment</label>
+        <div class="mb-3">
+          <label class="form-label" for="EscrowPerPeriod">Escrow Payment</label>
           <InputNumber id="EscrowPerPeriod" @bind-Value="_inputModel.EscrowPerPeriod" @bind-Value:after="CalcAsync"
                        DisplayName="Escrow per Period"
                        class="@GetInputCssForField("EscrowPerPeriod")" />
@@ -92,52 +92,52 @@
       </div>
 
       <div class="col-md-6">
-        <div class="form-group">
-          <label for="PaymentPerPeriod">Payment</label>
+        <div class="mb-3">
+          <label class="form-label" for="PaymentPerPeriod">Payment</label>
           <InputText id="PaymentPerPeriod" @bind-Value="_outputModel.PaymentPerPeriod" class="form-control" readonly />
         </div>
 
-        <div class="form-group">
-          <label for="TotalPrincipal">Loan Amount</label>
+        <div class="mb-3">
+          <label class="form-label" for="TotalPrincipal">Loan Amount</label>
           <InputText id="TotalPrincipal" @bind-Value="_outputModel.TotalPrincipal" class="form-control" readonly />
         </div>
 
-        <div class="form-group">
-          <label for="TotalInterestPaid">Interest Paid</label>
+        <div class="mb-3">
+          <label class="form-label" for="TotalInterestPaid">Interest Paid</label>
           <InputText id="TotalInterestPaid" @bind-Value="_outputModel.TotalInterestPaid" class="form-control"
                      readonly />
         </div>
 
-        <div class="form-group">
-          <label for="TotalEscrowPaid">Escrow Paid</label>
+        <div class="mb-3">
+          <label class="form-label" for="TotalEscrowPaid">Escrow Paid</label>
           <InputText id="TotalEscrowPaid" @bind-Value="_outputModel.TotalEscrowPaid" class="form-control" readonly />
         </div>
 
-        <div class="form-group">
-          <label for="TotalPaid">Total Paid</label>
+        <div class="mb-3">
+          <label class="form-label" for="TotalPaid">Total Paid</label>
           <InputText id="TotalPaid" @bind-Value="_outputModel.TotalPaid" class="form-control" readonly />
         </div>
 
-        <div class="form-group">
-          <label for="BalanceLeft">Balance Left</label>
+        <div class="mb-3">
+          <label class="form-label" for="BalanceLeft">Balance Left</label>
           <InputText id="BalanceLeft" @bind-Value="_outputModel.BalanceLeft" class="form-control" readonly
                      title="Still owed at the end of the loan, because some payments didn't cover the interest due" />
         </div>
 
-        <div class="form-group">
-          <label for="InterestSaved">Interest Saved</label>
+        <div class="mb-3">
+          <label class="form-label" for="InterestSaved">Interest Saved</label>
           <InputText id="InterestSaved" @bind-Value="_outputModel.InterestSaved" class="form-control" readonly />
         </div>
 
-        <div class="form-group">
-          <label for="PeriodsSaved">Payments Saved</label>
+        <div class="mb-3">
+          <label class="form-label" for="PeriodsSaved">Payments Saved</label>
           <InputText id="PeriodsSaved" @bind-Value="_outputModel.PeriodsSaved" class="form-control" readonly />
         </div>
 
       </div>
     </div>
 
-    <div class="form-row">
+    <div>
       <button class="btn btn-dark" type="button" @onclick="Clear">Clear</button>
     </div>
   </EditForm>

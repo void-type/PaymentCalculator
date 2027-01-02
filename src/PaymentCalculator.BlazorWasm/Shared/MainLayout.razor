@@ -1,10 +1,11 @@
 @inherits LayoutComponentBase
 
-<nav class="navbar navbar-expand-md navbar-dark bg-dark">
+@* The navbar stays dark in both themes. app.css gives it the same gray in both. *@
+<nav class="navbar navbar-expand-md app-navbar" data-bs-theme="dark">
     <div class="container">
         <NavLink class="navbar-brand" href="" Match="NavLinkMatch.All">Payment Calculator</NavLink>
 
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav"
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                 aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -36,6 +37,7 @@
     This app is built with
     <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor">Blazor WebAssembly</a> and
     <a href="https://github.com/void-type/VoidCore">VoidCore</a>.
+    <ThemeToggle />
 </footer>
 
 @code {

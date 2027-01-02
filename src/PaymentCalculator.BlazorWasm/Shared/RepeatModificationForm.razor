@@ -14,31 +14,31 @@
     </ul>
   }
 
-  <div class="form-row align-items-end">
-    <div class="form-group col-6 col-md-3">
-      <label for="RepeatAmount">Amount</label>
+  <div class="row gx-2 align-items-end">
+    <div class="mb-3 col-6 col-md-3">
+      <label class="form-label" for="RepeatAmount">Amount</label>
       <InputNumber id="RepeatAmount" @bind-Value="_model.Amount" DisplayName="Amount" class="form-control" title="@AmountTitle" />
     </div>
 
-    <div class="form-group col-6 col-md-2">
-      <label for="RepeatFirstPeriod">First Period</label>
+    <div class="mb-3 col-6 col-md-2">
+      <label class="form-label" for="RepeatFirstPeriod">First Period</label>
       <InputNumber id="RepeatFirstPeriod" @bind-Value="_model.FirstPeriod" DisplayName="First Period"
                    class="@GetInputCssForField("RepeatFirstPeriod")" />
     </div>
 
-    <div class="form-group col-6 col-md-2">
-      <label for="RepeatLastPeriod">Last Period</label>
+    <div class="mb-3 col-6 col-md-2">
+      <label class="form-label" for="RepeatLastPeriod">Last Period</label>
       <InputNumber id="RepeatLastPeriod" @bind-Value="_model.LastPeriod" DisplayName="Last Period"
                    class="@GetInputCssForField("RepeatLastPeriod")" placeholder="@LastPeriodPlaceholder" />
     </div>
 
-    <div class="form-group col-6 col-md-2">
-      <label for="RepeatEveryNPeriods">Every (periods)</label>
+    <div class="mb-3 col-6 col-md-2">
+      <label class="form-label" for="RepeatEveryNPeriods">Every (periods)</label>
       <InputNumber id="RepeatEveryNPeriods" @bind-Value="_model.EveryNPeriods" DisplayName="Every"
                    class="@GetInputCssForField("RepeatEveryNPeriods")" title="1 is every period. 12 is once a year for monthly periods" />
     </div>
 
-    <div class="form-group col-12 col-md-3">
+    <div class="mb-3 col-12 col-md-3">
       <button class="btn btn-dark" type="submit">Apply</button>
     </div>
   </div>

@@ -30,6 +30,7 @@ try {
 
   ROBOCOPY "$blazorWasmReleaseFolder/_framework" "$blazorWasmDirectoryProduction/_framework" /MIR /XF
   ROBOCOPY "$blazorWasmReleaseFolder/css" "$blazorWasmDirectoryProduction/css" /MIR /XF
+  ROBOCOPY "$blazorWasmReleaseFolder/js" "$blazorWasmDirectoryProduction/js" /MIR /XF
 
 } finally {
   Set-Location $originalLocation
