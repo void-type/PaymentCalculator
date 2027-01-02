@@ -16,9 +16,60 @@ footer {
 }
 
 footer {
-  border-top: 1px solid;
+  border-top: 1px solid var(--bs-border-color);
   padding: 1em 0rem;
   text-align: center;
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* Dark theme palette. Bootstrap's dark defaults put the page, inputs and buttons all at #212529.
+   These keep Bootstrap's gray ramp but spread it out, darkest to lightest:
+   page, GitHub Pages top bar (#212529), read-only fields, this app's navbar and buttons. */
+[data-bs-theme="dark"] {
+  --bs-body-bg: #181a1d;
+  --bs-body-bg-rgb: 24, 26, 29;
+  --bs-secondary-bg: #2b3035;
+  --bs-secondary-bg-rgb: 43, 48, 53;
+  --bs-tertiary-bg: #212529;
+  --bs-tertiary-bg-rgb: 33, 37, 41;
+}
+
+/* btn-dark is #212529, which nearly vanishes on the dark page. Match the navbar instead. */
+[data-bs-theme="dark"] .btn-dark {
+  --bs-btn-bg: #343a40;
+  --bs-btn-border-color: #495057;
+  --bs-btn-hover-bg: #495057;
+  --bs-btn-hover-border-color: #6c757d;
+  --bs-btn-active-bg: #495057;
+  --bs-btn-active-border-color: #6c757d;
+}
+
+/* btn-outline-secondary text (#6c757d) is too faint on the dark page for the theme toggle. */
+[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: #adb5bd;
+}
+
+/* The GitHub Pages site.css loads after this file and sets a fixed body text color.
+   This selector outranks it, so the text follows the theme. */
+html body {
+  color: var(--bs-body-color);
+}
+
+/* Bootstrap 4 grayed read-only fields, and the results rely on that. Bootstrap 5 doesn't. */
+.form-control[readonly] {
+  background-color: var(--bs-secondary-bg);
+}
+
+/* Bootstrap 4's bg-dark gray, kept for this app's navbar in both themes. */
+.app-navbar {
+  background-color: #343a40;
 }
 
 /* Navigation styling */
@@ -44,15 +95,16 @@ input[type="number"] {
 } */
 
 .invalid {
-  outline: 1px solid red;
+  outline: 1px solid var(--bs-form-invalid-color);
 }
 
 .validation-message {
-  color: red;
+  color: var(--bs-form-invalid-color);
 }
 
 #blazor-error-ui {
   background: lightyellow;
+  color: #212529;
   bottom: 0;
   box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
   display: none;
@@ -61,6 +113,11 @@ input[type="number"] {
   position: fixed;
   width: 100%;
   z-index: 1000;
+}
+
+/* The bar stays light in both themes, so its links keep the light theme's blue. */
+#blazor-error-ui a {
+  color: #0a58ca;
 }
 
 #blazor-error-ui .dismiss {

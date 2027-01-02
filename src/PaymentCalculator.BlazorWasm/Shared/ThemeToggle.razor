@@ -1,0 +1,15 @@
+@* Stored and applied by wwwroot/js/theme.js, which sets the theme before Blazor starts. *@
+<div class="theme-toggle">
+  <span>Theme:</span>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Theme">
+    @foreach (var option in _options)
+    {
+      <button type="button"
+              class="btn btn-outline-secondary @(option.Value == _preference ? "active" : null)"
+              aria-pressed="@(option.Value == _preference ? "true" : "false")"
+              @onclick="() => SetPreferenceAsync(option.Value)">
+        @option.Label
+      </button>
+    }
+  </div>
+</div>

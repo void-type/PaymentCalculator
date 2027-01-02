@@ -224,10 +224,10 @@ public partial class Loan : ComponentBase
         _inputModel.PaymentModifications[periodNumber] = amount;
     }
 
-    private string GetInputCssForField(string fieldName)
+    private string GetInputCssForField(string fieldName, string baseCssClass = "form-control")
     {
         return string.Join(" ",
-            "form-control",
+            baseCssClass,
             (_validationFields.Contains(fieldName, StringComparer.Ordinal) ? "invalid" : null));
     }
 
